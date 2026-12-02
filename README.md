@@ -8,7 +8,7 @@ Dark first, its own colour palettes, a little 2000s glow.
   <img alt="Home page of the demo site in the dark starglow palette: a pink pixel wordmark under a softly glowing header band, a short intro, a row of specialties in monospace, a list of posts and notes with their dates, and the preview tab in the bottom left corner" src=".github/assets/home-dark.png">
 </picture>
 
-**[Live demo](https://glowing-space.github.io/starglow/)** · [Releases](https://github.com/glowing-space/starglow/releases) · [Astro themes](htps://portal.astro.build/themes/starglow/)
+**[Live demo](https://glowing-space.github.io/starglow/)** · [Releases](https://github.com/glowing-space/starglow/releases) · [Astro Themes](https://portal.astro.build/themes/starglow/)
 
 ## Features
 
