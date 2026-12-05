@@ -65,7 +65,9 @@ let hb: Promise<HbExports> | undefined;
 function harfbuzz() {
   hb ??= (async () => {
     const wasm = readFileSync(
-      createRequire(import.meta.url).resolve("harfbuzzjs/hb-subset.wasm")
+      createRequire(import.meta.url).resolve(
+        "harfbuzzjs/dist/harfbuzz-subset.wasm"
+      )
     );
     const { instance } = await WebAssembly.instantiate(wasm);
     return instance.exports as unknown as HbExports;

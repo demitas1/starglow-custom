@@ -6,6 +6,7 @@ import {
   FONT_DIR,
   splitFont,
   subsetPath,
+  subsetSfnt,
   unicodeRange,
 } from "@/utils/fontSubset";
 import { cmapCodepoints, decodeWoff2, encodeWoff2 } from "@/utils/woff2";
@@ -39,6 +40,12 @@ describe("woff2", () => {
 });
 
 describe("font subsets", () => {
+  it("keeps only the requested code point when subsetting an sfnt", async () => {
+    const source = readFileSync(join(FONT_DIR, "inter-latin-400-normal.woff2"));
+    const subset = await subsetSfnt(decodeWoff2(source), [0x41]);
+    expect(cmapCodepoints(subset)).toEqual([0x41]);
+  });
+
   it("are up to date with their sources (pnpm fonts)", async () => {
     for (const name of sources) {
       const { core, rest } = await splitFont(
