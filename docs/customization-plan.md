@@ -9,14 +9,14 @@ Investigation notes for extending the **Starglow** Astro theme. Written as a sta
 
 ## Summary
 
-| Feature | Status today | Effort | Notes |
-| --- | --- | --- | --- |
-| MDX | ✅ Supported | none | `@astrojs/mdx` enabled; demo post `src/content/blog/2026/what-a-theme-demo-should-show.mdx` |
-| Images inside note/project body | ✅ Supported | none | Relative `![alt](./img.png)` is optimized by `src/utils/remarkImages.ts` |
-| Cover/thumbnail image for notes & projects | ❌ Missing | small (~1h) | Add schema field + render |
-| Math (KaTeX) | ❌ Missing | small (<1h) | `remark-math` + `rehype-katex` |
-| Mermaid diagrams | ❌ Missing | small–medium (1–2h) | Must keep Shiki away from ` ```mermaid ` blocks |
-| Multiple languages + switcher next to theme toggle | ⚠️ Single-locale only | medium (days) | UI strings already externalized; routing is the main work |
+| Feature                                            | Status today          | Effort              | Notes                                                                                       |
+| -------------------------------------------------- | --------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| MDX                                                | ✅ Supported          | none                | `@astrojs/mdx` enabled; demo post `src/content/blog/2026/what-a-theme-demo-should-show.mdx` |
+| Images inside note/project body                    | ✅ Supported          | none                | Relative `![alt](./img.png)` is optimized by `src/utils/remarkImages.ts`                    |
+| Cover/thumbnail image for notes & projects         | ❌ Missing            | small (~1h)         | Add schema field + render                                                                   |
+| Math (KaTeX)                                       | ❌ Missing            | small (<1h)         | `remark-math` + `rehype-katex`                                                              |
+| Mermaid diagrams                                   | ❌ Missing            | small–medium (1–2h) | Must keep Shiki away from ` ```mermaid ` blocks                                             |
+| Multiple languages + switcher next to theme toggle | ⚠️ Single-locale only | medium (days)       | UI strings already externalized; routing is the main work                                   |
 
 Suggested order: cover images → KaTeX → Mermaid → i18n.
 
@@ -47,6 +47,7 @@ Suggested order: cover images → KaTeX → Mermaid → i18n.
 **Today:** Images inside the body already work. Local raster images next to the `.md` get width, `srcset` and format settings from `config.images` (`maxWidth`, `format: webp`, `quality`) in `starglow.config.ts`. List rows and page headers have no image.
 
 **Plan:**
+
 1. In `src/content.config.ts`, change `notes` and `projects` to `schema: ({ image }) => frontmatter({ ..., cover: image().optional(), coverAlt: z.string().optional() })`. `posts` already uses the `({ image })` form for `ogImage`, so copy that.
 2. Render the cover with `astro:assets` `<Image>` on:
    - project detail page: `src/pages/projects/[slug].astro`
@@ -82,17 +83,19 @@ Also: Pagefind should ignore the diagram source (`data-pagefind-ignore`), and th
 ## 4. Multiple languages + switcher
 
 **Current state:**
+
 - `starglow.config.ts` → `site.lang: "en"` (a single string, validated by a regex in `src/types/config.ts` ~line 255).
 - `astro.config.ts` → `i18n: { locales: [LANG], defaultLocale: LANG, routing: { prefixDefaultLocale: false } }`, and it loads `src/i18n/lang/${LANG}.ts` at config time for build-time strings (heading-link aria label, scrollable table label used inside the markdown processor).
 - Components already call `useTranslations(useLocale(Astro))` (about 40 files), and links use `getRelativeLocaleUrl`.
 
 **Plan:**
+
 1. **Config:** allow `site.lang` to be a list (or add `site.locales: string[]` with `site.lang` as the default). Update the zod schema plus the existence check for `src/i18n/lang/<locale>.ts` in `astro.config.ts`. Set `i18n.locales` to all of them; keep `prefixDefaultLocale: false` so the default language stays at `/`.
 2. **Strings:** add `src/i18n/lang/ja.ts` (or whichever language), copied from `en.ts`. The markdown processor uses build-time strings for one locale only; either accept that (aria labels in the default language) or move those labels into a post-render step.
 3. **Content model** (decide first). Options:
    - folder per locale: `src/content/notes/ja/...` (simple; the id/URL helpers in `src/utils/content/entryIds.ts` and `postEntryId.ts` need to strip the locale segment), or
    - a `lang` frontmatter field plus a `translationKey` to link translations.
-   Add a helper `getEntriesForLocale(collection, locale)` and use it in every list/tag/RSS/related query (`src/utils/content/*`, `getSortedPosts.ts`, `getUniqueTags.ts`, `RelatedContent.astro`).
+     Add a helper `getEntriesForLocale(collection, locale)` and use it in every list/tag/RSS/related query (`src/utils/content/*`, `getSortedPosts.ts`, `getUniqueTags.ts`, `RelatedContent.astro`).
 4. **Routing:** about 28 files in `src/pages/`. Either move them under `src/pages/[...lang]/` with `getStaticPaths` producing one entry per locale (the default locale gets `undefined` so it stays unprefixed), or add `src/pages/ja/...` wrappers that re-export the shared page components. Includes: index, about, `[...page]`, blog/notes/projects lists and detail pages, tags, search, 404, `rss.xml.ts` (one feed per locale), OG image endpoints (`*.png.ts`), `robots.txt.ts`.
 5. **Switcher:** in `Header.astro`, add a link or small menu inside `.site-tools` right after `#theme-btn`, styled with the existing `icon-btn` class. It links to the current page in the other locale (`getRelativeLocaleUrl`, or a translation lookup for content pages; fall back to that locale's home page when there is no translation). Add a label string to `src/i18n/types.ts` and each lang file (e.g. `a11y.switchLanguage`). It can be plain links with no JS, unlike the theme toggle.
 6. **SEO / extras:** `<link rel="alternate" hreflang>` in `Layout.astro`, sitemap i18n option (`@astrojs/sitemap` supports `i18n`), `<html lang>` (already locale-aware), date formatting (dayjs locale), Pagefind (indexes `lang` automatically; filter results by the current language), and `src/content/pages/*.md` (home/about) per locale.
