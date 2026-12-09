@@ -386,6 +386,15 @@ const featuresSchema = z.strictObject({
       ogImage: z.boolean().default(false),
     })
     .prefault({}),
+  /**
+   * Math in Markdown and MDX: `$inline$` and `$$display$$` (remark-math),
+   * rendered to HTML and MathML at build time by KaTeX. Pages with math load
+   * the KaTeX stylesheet; other pages are unchanged. Off by default, as a `$`
+   * in plain text then starts a formula. Defaults to false.
+   *
+   * Used by: astro.config.ts, src/utils/math.ts, src/components/MathStyles.astro.
+   */
+  math: z.boolean().default(false),
 });
 
 const appearanceSchema = z

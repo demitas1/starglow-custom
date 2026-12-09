@@ -155,6 +155,8 @@ export interface UIStrings {
     /** `{{heading}}` is replaced with the heading text. */
     headingLink: string;
     scrollableTable: string;
+    /** Accessible name of a display equation's scrolling region (`features.math`). */
+    scrollableMath: string;
     copySuccess: string;
     copyFailure: string;
     linkCopySuccess: string;

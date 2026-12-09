@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection, render } from "astro:content";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import Main from "@/components/Main.astro";
 import Statusline from "@/components/Statusline.astro";
 import Tag from "@/components/Tag.astro";
@@ -90,7 +91,7 @@ const {
 
 const related = getRelatedItems(postToItem(post), await getAllItems());
 
-const { Content, headings } = await render(post);
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
 
 let ogImageUrl: string | undefined;
@@ -134,6 +135,7 @@ const canonical = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
   pubDatetime={pubDatetime}
   modDatetime={modDatetime}
 >
+  <MathStyles slot="head" when={remarkPluginFrontmatter.hasMath} />
   <Header />
 
   <Main

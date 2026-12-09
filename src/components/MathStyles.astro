@@ -1,0 +1,13 @@
+---
+import katexCss from "virtual:starglow/katex-css";
+
+/**
+ * The KaTeX stylesheet, for a page whose content has math
+ * (`remarkPluginFrontmatter.hasMath`). Render it in Layout's head slot.
+ */
+type Props = { when?: unknown };
+
+const { when } = Astro.props;
+---
+
+{when === true && katexCss && <link rel="stylesheet" href={katexCss} />}

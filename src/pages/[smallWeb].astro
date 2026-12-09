@@ -4,6 +4,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import {
   SMALL_WEB_PATH,
   buttonAlt,
@@ -25,7 +26,8 @@ export const getStaticPaths = (() =>
 const t = useTranslations(useLocale(Astro));
 // Optional intro from src/content/pages/small-web.md(x), above the sections.
 const intro = await getEntry("pages", SMALL_WEB_PATH);
-const Intro = intro ? (await render(intro)).Content : undefined;
+const rendered = intro ? await render(intro) : undefined;
+const Intro = rendered?.Content;
 const title = intro?.data.title ?? t.smallWeb.title;
 const site = new URL(import.meta.env.SITE);
 const seen = new Set<string>();
@@ -59,6 +61,7 @@ const label = {
   title={`${title} | ${config.site.title}`}
   description={intro?.data.description ?? t.smallWeb.description}
 >
+  <MathStyles slot="head" when={rendered?.remarkPluginFrontmatter.hasMath} />
   <Header />
 
   <Main pageTitle={title}>

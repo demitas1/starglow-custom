@@ -93,6 +93,11 @@
       }
     }
 
+    /* features.math: a display equation scrolls on its own, as a table does. */
+    .math-display {
+      @apply outline-accent overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+    }
+
     .astro-code code {
       @apply flex-[1_0_100%] bg-inherit p-0;
     }

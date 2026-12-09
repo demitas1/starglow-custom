@@ -132,6 +132,7 @@ export default {
     goToNextPage: "Go to next page",
     headingLink: "Link to section: {{heading}}",
     scrollableTable: "Scrollable table",
+    scrollableMath: "Scrollable equation",
     copySuccess: "Code copied to clipboard.",
     copyFailure:
       "Copy failed. The code is selected so you can copy it manually.",

@@ -6,6 +6,7 @@ import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Statusline from "@/components/Statusline.astro";
 import Cover from "@/components/Cover.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import Tag from "@/components/Tag.astro";
 import ArticleEnhancements from "@/components/ArticleEnhancements.astro";
 import CopyLink from "@/components/CopyLink.astro";
@@ -39,7 +40,7 @@ type Props = { note: CollectionEntry<"notes"> };
 const { note } = Astro.props;
 const t = useTranslations(useLocale(Astro));
 
-const { Content, headings } = await render(note);
+const { Content, headings, remarkPluginFrontmatter } = await render(note);
 const { date, year } = getNoteDate(note);
 const formatted = date ? formatNoteDate(date) : undefined;
 const generatedOg = config.features.dynamicOgImage;
@@ -93,6 +94,7 @@ const noteJsonLd = toJsonLd(
 >
   <Fragment slot="head">
     <script type="application/ld+json" is:inline set:html={noteJsonLd} />
+    <MathStyles when={remarkPluginFrontmatter.hasMath} />
   </Fragment>
   <Header />
 

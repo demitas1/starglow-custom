@@ -6,6 +6,7 @@ import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
 import IndexRow from "@/components/IndexRow.astro";
 import Footer from "@/components/Footer.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import { badgeIcon } from "@/utils/badges";
 import EmailReveal from "@/components/EmailReveal.astro";
 import { getContactPage } from "@/utils/content/sections";
@@ -72,7 +73,8 @@ type Props = {
 const { entry, profiles = [], email } = Astro.props;
 const t = useTranslations(useLocale(Astro));
 const data = entry?.data;
-const Content = entry?.body?.trim() ? (await render(entry)).Content : undefined;
+const rendered = entry?.body?.trim() ? await render(entry) : undefined;
+const Content = rendered?.Content;
 const title = data?.title ?? t.contact.title;
 
 const stripScheme = (url: string) =>
@@ -90,6 +92,7 @@ const rows = profiles.map(link => ({
   ogImage={data?.ogImage}
   canonicalURL={data?.canonicalUrl}
 >
+  <MathStyles slot="head" when={rendered?.remarkPluginFrontmatter.hasMath} />
   <Header />
 
   <Main pageTitle={title} pageDesc={data?.description}>

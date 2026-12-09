@@ -19,9 +19,11 @@ Each addition keeps the starglow look until you use it.
 - **Cover images** for notes and projects: `cover` and `coverAlt` in the
   frontmatter show an image at the top of the page.
   `features.coverImage.ogImage: true` also makes it the page's og:image.
+- **Math** with `features.math: true`: `$inline$` and `$$display$$` formulas,
+  rendered by KaTeX at build time. Only pages with math load its stylesheet;
+  a wide equation scrolls on its own.
 
-Planned: KaTeX math, Mermaid diagrams, and several languages with a language
-switcher.
+Planned: Mermaid diagrams, and several languages with a language switcher.
 
 ## starglow features
 

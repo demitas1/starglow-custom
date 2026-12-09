@@ -5,10 +5,13 @@ import sitemap from "@astrojs/sitemap";
 import {
   rehypeHeadingIds,
   unified,
+  type RehypePlugins,
   type RemarkPlugins,
 } from "@astrojs/markdown-remark";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeCallouts from "rehype-callouts";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 import { createCssVariablesTheme } from "shiki";
 import { rehypeBlockLabels } from "./src/utils/rehypeBlockLabels";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
@@ -29,11 +32,17 @@ import userConfig from "./starglow.config";
 import { parseStarglowConfig } from "./src/types/config";
 import { splitVariant } from "./src/utils/fontSubset";
 import { remarkImages } from "./src/utils/remarkImages";
+import {
+  katexCssPlugin,
+  rehypeMathDisplay,
+  remarkMathFlag,
+} from "./src/utils/math";
 import { sitemapLastmod } from "./src/utils/sitemapLastmod";
 
 // Fails here, before anything else runs, on an unknown key or a wrong value.
 const config = parseStarglowConfig(userConfig);
 const OBSIDIAN = config.features.obsidian;
+const MATH = config.features.math;
 
 // The site locale. Astro's i18n, <html lang> and the build-time UI strings
 // (heading-link and table labels) all follow `site.lang`, so it needs a
@@ -77,7 +86,7 @@ export default defineConfig({
   },
   markdown: {
     // Order matters: heading ids first (anchors link to them), anchors before
-    // callouts, block labels and TODO markers after callouts, table wrapper
+    // math (features.math) and callouts, block labels and TODO markers after callouts, table wrapper
     // last. Shiki runs before all of them. MDX inherits this processor.
     processor: unified({
       remarkPlugins: [
@@ -85,6 +94,7 @@ export default defineConfig({
           ? [[remarkObsidian, { timezone: config.site.timezone }]]
           : []) satisfies RemarkPlugins),
         [remarkImages, config.images],
+        ...((MATH ? [remarkMath, remarkMathFlag] : []) satisfies RemarkPlugins),
       ],
       rehypePlugins: [
         rehypeHeadingIds,
@@ -108,6 +118,13 @@ export default defineConfig({
             },
           },
         ],
+        // Math after the heading anchors, so their labels read the TeX source.
+        ...((MATH
+          ? [
+              rehypeKatex,
+              [rehypeMathDisplay, { label: strings.a11y.scrollableMath }],
+            ]
+          : []) satisfies RehypePlugins),
         [rehypeCallouts, { theme: "github" }],
         rehypeBlockLabels,
         rehypeTodoMarkers,
@@ -133,7 +150,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), katexCssPlugin(MATH)],
   },
   fonts: [
     {

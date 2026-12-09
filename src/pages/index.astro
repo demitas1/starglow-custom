@@ -5,6 +5,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import ItemRow from "@/components/ItemRow.astro";
 import ProjectRow from "@/components/ProjectRow.astro";
 import { getAllItems } from "@/utils/content/items";
@@ -24,7 +25,7 @@ const intro = await getEntry("pages", "home");
 if (!intro) {
   throw new Error("[pages] src/content/pages/home.md is missing");
 }
-const { Content } = await render(intro);
+const { Content, remarkPluginFrontmatter } = await render(intro);
 const specialties = (intro.data.specialties ?? []).map(label => ({
   label,
   marker: todoMarkerText(label),
@@ -74,6 +75,7 @@ const homeJsonLd = toJsonLd(
 >
   <Fragment slot="head">
     <script type="application/ld+json" is:inline set:html={homeJsonLd} />
+    <MathStyles when={remarkPluginFrontmatter.hasMath} />
   </Fragment>
   <Header hCard />
   <Main pageTitle={config.site.title} hideTitle>

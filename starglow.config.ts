@@ -61,6 +61,7 @@ export default defineStarglowConfig({
     toc: true,
     // Obsidian wikilinks, image embeds, comments and properties in .md files.
     obsidian: false,
+    math: true,
   },
   appearance: {
     // First-visit mode until the visitor toggles: "dark" | "light" | "system".

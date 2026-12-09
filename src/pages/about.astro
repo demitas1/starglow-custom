@@ -5,6 +5,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
+import MathStyles from "@/components/MathStyles.astro";
 import { getContactPage } from "@/utils/content/sections";
 import { excerpt } from "@/utils/excerpt";
 import { useTranslations, useLocale } from "@/i18n";
@@ -18,7 +19,7 @@ if (!entry) {
   throw new Error("[pages] src/content/pages/about.md is missing");
 }
 const { data } = entry;
-const { Content } = await render(entry);
+const { Content, remarkPluginFrontmatter } = await render(entry);
 const hasContact = Boolean(await getContactPage());
 ---
 
@@ -28,6 +29,7 @@ const hasContact = Boolean(await getContactPage());
   ogImage={data.ogImage}
   canonicalURL={data.canonicalUrl}
 >
+  <MathStyles slot="head" when={remarkPluginFrontmatter.hasMath} />
   <Header />
 
   <Main pageTitle={data.title} pageDesc={data.description}>
