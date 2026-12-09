@@ -37,12 +37,14 @@ import {
   rehypeMathDisplay,
   remarkMathFlag,
 } from "./src/utils/math";
+import { mermaidPlugin, remarkMermaid } from "./src/utils/mermaid";
 import { sitemapLastmod } from "./src/utils/sitemapLastmod";
 
 // Fails here, before anything else runs, on an unknown key or a wrong value.
 const config = parseStarglowConfig(userConfig);
 const OBSIDIAN = config.features.obsidian;
 const MATH = config.features.math;
+const MERMAID = config.features.mermaid;
 
 // The site locale. Astro's i18n, <html lang> and the build-time UI strings
 // (heading-link and table labels) all follow `site.lang`, so it needs a
@@ -95,6 +97,9 @@ export default defineConfig({
           : []) satisfies RemarkPlugins),
         [remarkImages, config.images],
         ...((MATH ? [remarkMath, remarkMathFlag] : []) satisfies RemarkPlugins),
+        ...((MERMAID
+          ? [[remarkMermaid, { label: strings.a11y.scrollableDiagram }]]
+          : []) satisfies RemarkPlugins),
       ],
       rehypePlugins: [
         rehypeHeadingIds,
@@ -150,7 +155,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss(), katexCssPlugin(MATH)],
+    plugins: [tailwindcss(), katexCssPlugin(MATH), mermaidPlugin(MERMAID)],
   },
   fonts: [
     {

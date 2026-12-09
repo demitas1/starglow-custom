@@ -22,8 +22,12 @@ Each addition keeps the starglow look until you use it.
 - **Math** with `features.math: true`: `$inline$` and `$$display$$` formulas,
   rendered by KaTeX at build time. Only pages with math load its stylesheet;
   a wide equation scrolls on its own.
+- **Mermaid diagrams** with `features.mermaid: true`: a ` ```mermaid ` code
+  block is drawn in the browser in the palette's colours and redrawn when the
+  theme changes. Only pages with a diagram load Mermaid; without JavaScript
+  the diagram source shows instead.
 
-Planned: Mermaid diagrams, and several languages with a language switcher.
+Planned: several languages with a language switcher.
 
 ## starglow features
 

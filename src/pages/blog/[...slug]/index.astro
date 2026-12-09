@@ -3,7 +3,7 @@ import { type CollectionEntry, getCollection, render } from "astro:content";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import MathStyles from "@/components/MathStyles.astro";
+import ContentHead from "@/components/ContentHead.astro";
 import Main from "@/components/Main.astro";
 import Statusline from "@/components/Statusline.astro";
 import Tag from "@/components/Tag.astro";
@@ -135,7 +135,7 @@ const canonical = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
   pubDatetime={pubDatetime}
   modDatetime={modDatetime}
 >
-  <MathStyles slot="head" when={remarkPluginFrontmatter.hasMath} />
+  <ContentHead slot="head" data={remarkPluginFrontmatter} />
   <Header />
 
   <Main

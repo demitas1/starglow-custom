@@ -98,6 +98,25 @@
       @apply outline-accent overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
     }
 
+    /* features.mermaid: the source shows dimmed until it is drawn (and stays,
+       undimmed, without JavaScript); a wide diagram scrolls on its own. */
+    .mermaid-diagram {
+      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+
+      pre.mermaid {
+        @apply my-0 whitespace-pre;
+      }
+
+      svg {
+        @apply mx-auto block;
+      }
+
+      /* data-theme is set by script, so this needs JavaScript. */
+      :root[data-theme] &:not([data-drawn]) pre.mermaid {
+        @apply opacity-60;
+      }
+    }
+
     .astro-code code {
       @apply flex-[1_0_100%] bg-inherit p-0;
     }

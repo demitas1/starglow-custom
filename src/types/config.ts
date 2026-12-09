@@ -392,9 +392,20 @@ const featuresSchema = z.strictObject({
    * the KaTeX stylesheet; other pages are unchanged. Off by default, as a `$`
    * in plain text then starts a formula. Defaults to false.
    *
-   * Used by: astro.config.ts, src/utils/math.ts, src/components/MathStyles.astro.
+   * Used by: astro.config.ts, src/utils/math.ts, src/components/ContentHead.astro.
    */
   math: z.boolean().default(false),
+  /**
+   * Mermaid diagrams in Markdown and MDX: a ` ```mermaid ` code block is
+   * drawn in the browser in the active palette's colours, and redrawn when
+   * the theme changes. Only pages with a diagram load Mermaid (a large
+   * script); without JavaScript the diagram source shows instead. Off, the
+   * block is highlighted as code. Defaults to false.
+   *
+   * Used by: astro.config.ts, src/utils/mermaid.ts,
+   * src/components/ContentHead.astro, src/components/MermaidScript.astro.
+   */
+  mermaid: z.boolean().default(false),
 });
 
 const appearanceSchema = z

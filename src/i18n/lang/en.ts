@@ -133,6 +133,7 @@ export default {
     headingLink: "Link to section: {{heading}}",
     scrollableTable: "Scrollable table",
     scrollableMath: "Scrollable equation",
+    scrollableDiagram: "Scrollable diagram",
     copySuccess: "Code copied to clipboard.",
     copyFailure:
       "Copy failed. The code is selected so you can copy it manually.",

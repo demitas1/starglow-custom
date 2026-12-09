@@ -5,7 +5,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
-import MathStyles from "@/components/MathStyles.astro";
+import ContentHead from "@/components/ContentHead.astro";
 import ItemRow from "@/components/ItemRow.astro";
 import ProjectRow from "@/components/ProjectRow.astro";
 import { getAllItems } from "@/utils/content/items";
@@ -75,7 +75,7 @@ const homeJsonLd = toJsonLd(
 >
   <Fragment slot="head">
     <script type="application/ld+json" is:inline set:html={homeJsonLd} />
-    <MathStyles when={remarkPluginFrontmatter.hasMath} />
+    <ContentHead data={remarkPluginFrontmatter} />
   </Fragment>
   <Header hCard />
   <Main pageTitle={config.site.title} hideTitle>

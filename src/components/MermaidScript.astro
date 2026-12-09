@@ -1,0 +1,135 @@
+---
+/**
+ * Draws the page's `.mermaid-diagram` blocks (src/utils/mermaid.ts) with
+ * Mermaid, loaded on demand, in the active palette's colours. Redraws when
+ * the theme or palette changes. Render it only on a page with diagrams
+ * (src/components/ContentHead.astro does).
+ */
+---
+
+<script>
+  import loadMermaid from "virtual:starglow/mermaid";
+
+  type Block = HTMLElement & { dataset: { source?: string; drawn?: string } };
+
+  const root = document.documentElement;
+  let count = 0;
+  let queue: Promise<void> = Promise.resolve();
+
+  const cssVar = (name: string) =>
+    getComputedStyle(root).getPropertyValue(name).trim();
+
+  // The theme and palette a drawing was made for.
+  const themeKey = () =>
+    ["data-theme", "data-light", "data-dark"]
+      .map(name => root.getAttribute(name))
+      .join(" ");
+
+  function themeVariables() {
+    const bg = cssVar("--background");
+    const fg = cssVar("--foreground");
+    const muted = cssVar("--muted");
+    const mutedFg = cssVar("--muted-foreground");
+    const border = cssVar("--border");
+    const accent = cssVar("--accent");
+    const mantle = cssVar("--mantle");
+    const hues = ["--accent", "--blue", "--green", "--yellow", "--orange"]
+      .concat(["--cyan", "--purple", "--red"])
+      .map(cssVar);
+    return {
+      darkMode: root.getAttribute("data-theme") === "dark",
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      background: bg,
+      textColor: fg,
+      titleColor: fg,
+      lineColor: mutedFg,
+      primaryColor: muted,
+      primaryTextColor: fg,
+      primaryBorderColor: accent,
+      secondaryColor: mantle,
+      secondaryTextColor: fg,
+      secondaryBorderColor: border,
+      tertiaryColor: bg,
+      tertiaryTextColor: fg,
+      tertiaryBorderColor: border,
+      mainBkg: muted,
+      nodeBorder: accent,
+      clusterBkg: mantle,
+      clusterBorder: border,
+      edgeLabelBackground: bg,
+      noteBkgColor: mantle,
+      noteTextColor: fg,
+      noteBorderColor: border,
+      actorBkg: muted,
+      actorBorder: accent,
+      actorTextColor: fg,
+      actorLineColor: mutedFg,
+      signalColor: fg,
+      signalTextColor: fg,
+      labelBoxBkgColor: muted,
+      labelBoxBorderColor: border,
+      labelTextColor: fg,
+      loopTextColor: fg,
+      activationBkgColor: mantle,
+      activationBorderColor: border,
+      ...Object.fromEntries(hues.map((hue, i) => [`pie${i + 1}`, hue])),
+      pieStrokeColor: bg,
+      pieOuterStrokeColor: border,
+      pieTitleTextColor: fg,
+      pieSectionTextColor: bg,
+      pieLegendTextColor: fg,
+    };
+  }
+
+  async function draw(): Promise<void> {
+    const blocks = Array.from(
+      document.querySelectorAll<Block>(".mermaid-diagram")
+    );
+    const key = themeKey();
+    const stale = blocks.filter(
+      block => block.dataset.drawn !== key && block.dataset.drawn !== "failed"
+    );
+    if (stale.length === 0 || !loadMermaid) return;
+
+    const mermaid = await loadMermaid();
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      suppressErrorRendering: true,
+      theme: "base",
+      themeVariables: themeVariables(),
+    });
+
+    for (const block of stale) {
+      block.dataset.source ??=
+        block.querySelector("pre.mermaid")?.textContent ?? "";
+      try {
+        const { svg, bindFunctions } = await mermaid.render(
+          `mermaid-${++count}`,
+          block.dataset.source
+        );
+        block.innerHTML = svg;
+        bindFunctions?.(block);
+        block.dataset.drawn = key;
+      } catch (error) {
+        // A diagram with an error keeps showing its source, undimmed.
+        block.dataset.drawn = "failed";
+        // eslint-disable-next-line no-console
+        console.error("Mermaid:", error);
+      }
+    }
+  }
+
+  // One drawing at a time: a theme change mid-draw redraws after it.
+  const schedule = () => {
+    queue = queue.then(draw, draw);
+  };
+
+  // This module runs once; ClientRouter fires astro:page-load on each visit.
+  schedule();
+  document.addEventListener("astro:page-load", schedule);
+  new MutationObserver(schedule).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-theme", "data-light", "data-dark"],
+  });
+</script>

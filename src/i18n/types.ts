@@ -157,6 +157,8 @@ export interface UIStrings {
     scrollableTable: string;
     /** Accessible name of a display equation's scrolling region (`features.math`). */
     scrollableMath: string;
+    /** Accessible name of a Mermaid diagram's scrolling region (`features.mermaid`). */
+    scrollableDiagram: string;
     copySuccess: string;
     copyFailure: string;
     linkCopySuccess: string;

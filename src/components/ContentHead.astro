@@ -1,0 +1,19 @@
+---
+import katexCss from "virtual:starglow/katex-css";
+import MermaidScript from "@/components/MermaidScript.astro";
+
+/**
+ * What a page's rendered content needs in <head>, from its
+ * `remarkPluginFrontmatter`: the KaTeX stylesheet with math (`hasMath`),
+ * the Mermaid script with diagrams (`hasMermaid`). Render it in Layout's
+ * head slot.
+ */
+type Props = { data?: Record<string, unknown> };
+
+const { data } = Astro.props;
+---
+
+{data?.hasMath === true && katexCss && (
+  <link rel="stylesheet" href={katexCss} />
+)}
+{data?.hasMermaid === true && <MermaidScript />}
