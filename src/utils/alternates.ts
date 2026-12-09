@@ -26,8 +26,6 @@ async function alternatePath(
   target: string
 ): Promise<{ path: string; exact: boolean }> {
   const [section, second, third] = parts;
-  // The 404 page: its own URL stands for any missing path.
-  if (parts.at(-1)?.endsWith(".html")) return { path: "", exact: false };
   // /blog/2/, /notes/2/, /tags/<tag>/2/: the other language's count differs.
   // (/blog/2026/<slug>/ is a post: three parts.)
   if (
@@ -57,8 +55,18 @@ export async function getAlternates(
   const parts = stripLocale(stripBase(pathname), locale)
     .split("/")
     .filter(Boolean);
+  // The 404 page (built as /404.html, rendered as /404/) stands for any
+  // missing path: each language's home.
+  const notFound = parts.length === 1 && parts[0] === "404";
   return Promise.all(
     LOCALES.map(async target => {
+      if (notFound) {
+        return {
+          locale: target,
+          href: getRelativeLocaleUrl(target, ""),
+          exact: false,
+        };
+      }
       if (target === locale) {
         return { locale, href: pathname, exact: true };
       }

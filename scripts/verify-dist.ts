@@ -319,6 +319,21 @@ function expectedRoutes(): Set<string> {
   ]);
 }
 
+/**
+ * Every link to a page of the site leads to a built file (the CI link
+ * checker finds these too, but only after a push).
+ */
+function checkPageLinks({ name, markup }: Page): void {
+  for (const match of markup.matchAll(/<a\b[^>]*>/gi)) {
+    const href = attr(match[0], "href");
+    if (!href || /^(?:#|mailto:|tel:|javascript:)/i.test(href)) continue;
+    const url = new URL(href, `${origin}/${name}`);
+    if (!url.href.startsWith(site.href)) continue;
+    if (!distFileOf(url.href.replace(/[?#].*$/, "")))
+      fail(name, `link ${href} has no dist file`);
+  }
+}
+
 function checkRoutes(): void {
   for (const route of expectedRoutes())
     if (!existsSync(routeFile(route))) fail("", `route ${route} missing`);
@@ -960,6 +975,7 @@ run("links", () => {
     checkOgImage(page);
     checkAssetUrls(page.name, pageAssetUrls(page.html));
     checkFooterLinks(page);
+    checkPageLinks(page);
   }
   for (const file of files.filter(name => name.endsWith(".css")))
     checkAssetUrls(rel(file), cssAssetUrls(read(file)));
