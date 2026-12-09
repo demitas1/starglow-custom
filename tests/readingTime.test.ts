@@ -28,4 +28,10 @@ describe("readingTime", () => {
     );
     expect(readingTime("```ts\n" + code + "\n```")).toBeGreaterThan(1);
   });
+
+  it("counts Japanese by character, 500 a minute", () => {
+    expect(readingTime("あ".repeat(500))).toBe(1);
+    expect(readingTime("漢字かなカナ".repeat(100))).toBe(2);
+    expect(readingTime(`${"あ".repeat(500)} ${words(200)}`)).toBe(2);
+  });
 });

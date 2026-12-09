@@ -100,7 +100,12 @@ export default defineConfig({
     mdx(),
     localeRoutesIntegration(PREFIXED_LOCALES),
     lastmod.integration,
-    sitemap({ serialize: lastmod.serialize }),
+    sitemap({
+      serialize: lastmod.serialize,
+      // Each language's 404 page (site.locales); the root one is left out
+      // by the integration itself.
+      filter: page => !/\/404\/$/.test(page),
+    }),
   ],
   i18n: {
     locales: LOCALES,

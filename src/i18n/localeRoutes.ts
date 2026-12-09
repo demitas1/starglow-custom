@@ -2,21 +2,19 @@
 // are the same page files as `/blog/...`, added again under the prefix.
 // Pages tell the languages apart with `Astro.currentLocale` and, in
 // `getStaticPaths`, with `routeLocale(routePattern)` (src/i18n/locales.ts).
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, renameSync, rmdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
 /**
- * Page files with one copy for the whole site: the 404 page, robots.txt,
- * the site-wide OG image and 88x31 buttons.
+ * Page files with one copy for the whole site: robots.txt, the site-wide OG
+ * image and 88x31 buttons. The 404 page gets a copy per language, moved to
+ * `/<locale>/404.html` after the build (hosts such as Cloudflare Pages serve
+ * the nearest 404.html; GitHub Pages serves only the root one, which
+ * switches its text by the requested path).
  */
-const SITE_WIDE = new Set([
-  "404.astro",
-  "robots.txt.ts",
-  "og.png.ts",
-  "[button].png.ts",
-]);
+const SITE_WIDE = new Set(["robots.txt.ts", "og.png.ts", "[button].png.ts"]);
 
 /** Every routable file under `dir`, relative to it, `/`-separated. */
 function pageFiles(dir: string): string[] {
@@ -64,6 +62,15 @@ export function localeRoutesIntegration(
         const pagesDir = fileURLToPath(new URL("./src/pages/", config.root));
         for (const route of localeRoutes(pagesDir, prefixedLocales)) {
           injectRoute(route);
+        }
+      },
+      // `/ja/404` builds as ja/404/index.html; hosts look for ja/404.html.
+      "astro:build:done": ({ dir }) => {
+        for (const locale of prefixedLocales) {
+          const built = new URL(`./${locale}/404/index.html`, dir);
+          if (!existsSync(built)) continue;
+          renameSync(built, new URL(`./${locale}/404.html`, dir));
+          rmdirSync(new URL(`./${locale}/404/`, dir));
         }
       },
     },

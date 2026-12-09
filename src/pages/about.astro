@@ -20,7 +20,7 @@ const about = await getLocalizedPage("about", locale);
 if (!about) {
   throw new Error("[pages] src/content/pages/about.md is missing");
 }
-const { entry, status, entryLocale } = about;
+const { entry, status, entryLocale, translations } = about;
 const { data } = entry;
 const { Content, remarkPluginFrontmatter } = await render(entry);
 const hasContact = Boolean(await getContactPage(locale));
@@ -32,6 +32,7 @@ const hasContact = Boolean(await getContactPage(locale));
     title: data.title,
     url: getRelativeLocaleUrl(entryLocale, "about"),
     locale: entryLocale,
+    translations,
   }}
   title={`${data.title} | ${config.site.title}`}
   description={data.description ?? excerpt(entry.body)}

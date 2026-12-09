@@ -51,7 +51,7 @@ export async function getStaticPaths({
         }
       : null;
 
-  return pages.map(({ entry: post, status, entryLocale }) => {
+  return pages.map(({ entry: post, status, entryLocale, translations }) => {
     const index = sortedPosts.indexOf(post);
     return {
       params: { slug: getPostSlug(post.id, post.filePath) },
@@ -59,6 +59,7 @@ export async function getStaticPaths({
         post,
         status,
         entryLocale,
+        translations,
         // sortedPosts is newest-first, so "older" (prev) is a higher index
         // and "newer" (next) is a lower index.
         prevPost: index === -1 ? null : adjacent(index + 1),
@@ -78,11 +79,13 @@ type Props = {
   post: CollectionEntry<"posts">;
   status: TranslationStatus;
   entryLocale: string;
+  translations: string[];
   prevPost: AdjacentPost;
   nextPost: AdjacentPost;
 };
 
-const { post, status, entryLocale, prevPost, nextPost } = Astro.props;
+const { post, status, entryLocale, translations, prevPost, nextPost } =
+  Astro.props;
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
 
@@ -145,6 +148,7 @@ const canonical = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
     title,
     url: getPostUrl(post.id, post.filePath),
     locale: entryLocale,
+    translations,
   }}
   headline={title}
   title={`${title} | ${config.site.title}`}
@@ -165,7 +169,7 @@ const canonical = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
     titleLang={entryLocale}
     trackBack={false}
     entry
-    data-pagefind-body
+    data-pagefind-body={status === "fallback" ? undefined : true}
   >
     <Fragment slot="meta">
       <PostMeta

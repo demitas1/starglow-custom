@@ -37,7 +37,7 @@ export async function getStaticPaths({
   );
   return Promise.all(
     localize(await getAllVisibleProjects(), locale).map(
-      async ({ entry: project, status, entryLocale }) => {
+      async ({ entry: project, status, entryLocale, translations }) => {
         if (project.body?.trim()) {
           throw new Error(
             `[projects] ${project.filePath}: project pages render metadata only; remove the Markdown body`
@@ -56,7 +56,13 @@ export async function getStaticPaths({
         }
         return {
           params: { slug: splitLocale(project.id).path },
-          props: { project, related, translation: status, entryLocale },
+          props: {
+            project,
+            related,
+            translation: status,
+            entryLocale,
+            translations,
+          },
         };
       }
     )
@@ -68,9 +74,11 @@ type Props = {
   related: ContentItem[];
   translation: TranslationStatus;
   entryLocale: string;
+  translations: string[];
 };
 
-const { project, related, translation, entryLocale } = Astro.props;
+const { project, related, translation, entryLocale, translations } =
+  Astro.props;
 const {
   title,
   description,
@@ -124,6 +132,7 @@ const projectJsonLd = toJsonLd(
     title,
     url: getProjectUrl(project.id),
     locale: entryLocale,
+    translations,
   }}
   title={`${title} | ${config.site.title}`}
   description={description}
@@ -146,7 +155,7 @@ const projectJsonLd = toJsonLd(
     pageTitle={title}
     titleLang={entryLocale}
     trackBack={false}
-    data-pagefind-body
+    data-pagefind-body={translation === "fallback" ? undefined : true}
   >
     <Fragment slot="meta">
       <p class="meta">

@@ -1,4 +1,9 @@
 const WORDS_PER_MINUTE = 200;
+// Japanese, Chinese and Korean have no spaces between words: they are
+// counted by character, at a common estimate for Japanese.
+const CJK_CHARS_PER_MINUTE = 500;
+const CJK =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u30FC]/gu;
 
 // MDX top-level ESM: starts in column 0 and looks like a real statement.
 const ESM_LINE =
@@ -28,9 +33,16 @@ function stripEsmOutsideFences(body: string): string {
   return kept.join("\n");
 }
 
-/** Minutes to read a Markdown/MDX body at 200 wpm, rounded up, at least 1. */
+/**
+ * Minutes to read a Markdown/MDX body, rounded up, at least 1: 200 words a
+ * minute, and 500 characters a minute for Japanese, Chinese and Korean.
+ */
 export function readingTime(body?: string): number {
   const text = stripEsmOutsideFences(body ?? "");
-  const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  const cjk = text.match(CJK)?.length ?? 0;
+  const words = text.replace(CJK, " ").split(/\s+/).filter(Boolean).length;
+  return Math.max(
+    1,
+    Math.ceil(words / WORDS_PER_MINUTE + cjk / CJK_CHARS_PER_MINUTE)
+  );
 }

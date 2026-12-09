@@ -23,6 +23,8 @@ export type Localized<T> = {
   /** The entry's id without its locale folder: the same in every language. */
   baseId: string;
   status: TranslationStatus;
+  /** The languages the entry is written in: the hreflang alternates. */
+  translations: string[];
 };
 
 /**
@@ -45,7 +47,8 @@ export function localize<T extends { id: string }>(
     byBase.set(path, versions);
   }
 
-  return [...byBase].map(([baseId, versions]) => {
+  return [...byBase].map(([baseId, versions]): Localized<T> => {
+    const translations = LOCALES.filter(other => versions.has(other));
     const own = versions.get(locale);
     if (own) {
       return {
@@ -54,6 +57,7 @@ export function localize<T extends { id: string }>(
         entryLocale: locale,
         baseId,
         status: "translated",
+        translations,
       };
     }
     const original = versions.get(DEFAULT_LOCALE);
@@ -64,6 +68,7 @@ export function localize<T extends { id: string }>(
         entryLocale: DEFAULT_LOCALE,
         baseId,
         status: "fallback",
+        translations,
       };
     }
     // The original: the default language's, else the first language that has it.
@@ -76,6 +81,7 @@ export function localize<T extends { id: string }>(
       entryLocale: sourceLocale,
       baseId,
       status: "missing",
+      translations,
     };
   });
 }

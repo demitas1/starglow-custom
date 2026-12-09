@@ -37,9 +37,9 @@ export async function getStaticPaths({
 }) {
   const notes = (await getCollection("notes")).filter(isVisible);
   return localize(notes, routeLocale(routePattern)).map(
-    ({ entry: note, status, entryLocale }) => ({
+    ({ entry: note, status, entryLocale, translations }) => ({
       params: getNoteParts(note.id),
-      props: { note, status, entryLocale },
+      props: { note, status, entryLocale, translations },
     })
   );
 }
@@ -48,9 +48,10 @@ type Props = {
   note: CollectionEntry<"notes">;
   status: TranslationStatus;
   entryLocale: string;
+  translations: string[];
 };
 
-const { note, status, entryLocale } = Astro.props;
+const { note, status, entryLocale, translations } = Astro.props;
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
 
@@ -94,6 +95,7 @@ const noteJsonLd = toJsonLd(
     title: note.data.title,
     url: getNoteUrl(note.id),
     locale: entryLocale,
+    translations,
   }}
   title={`${note.data.title} | ${config.site.title}`}
   description={description}
@@ -124,7 +126,7 @@ const noteJsonLd = toJsonLd(
     titleLang={entryLocale}
     trackBack={false}
     entry
-    data-pagefind-body
+    data-pagefind-body={status === "fallback" ? undefined : true}
   >
     <Fragment slot="meta">
       <PostMeta

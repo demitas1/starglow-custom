@@ -4,11 +4,32 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
+import NotFoundLanguages from "@/components/NotFoundLanguages.astro";
 import { useTranslations, useLocale } from "@/i18n";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
+import { DEFAULT_LOCALE, PREFIXED_LOCALES } from "@/i18n/locales";
 
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
+// site.locales: /ja/404.html for hosts that serve the nearest 404.html. The
+// root one also carries each language's text: GitHub Pages serves it for
+// every missing path, and an inline script (none with one language) shows
+// the text of the language whose prefix the path has.
+const prefix = locale === DEFAULT_LOCALE ? "" : `${locale}/`;
+const otherLanguages =
+  locale === DEFAULT_LOCALE
+    ? PREFIXED_LOCALES.map(other => {
+        const strings = useTranslations(other);
+        return {
+          locale: other,
+          prefix: getRelativeLocaleUrl(other, ""),
+          title: `${strings.notFound.title} | ${config.site.title}`,
+          message: strings.notFound.message,
+          body: strings.notFound.body,
+        };
+      })
+    : [];
 
 // A big 404 over a shell that cannot find the page; <b> marks the accent.
 const ART = [
@@ -27,7 +48,7 @@ const ART = [
 <!-- GitHub Pages serves this document at /404.html; /404/ does not exist. -->
 <Layout
   title={`${t.notFound.title} | ${config.site.title}`}
-  canonicalURL={new URL(getAssetPath("404.html"), Astro.site).href}
+  canonicalURL={new URL(getAssetPath(`${prefix}404.html`), Astro.site).href}
   noindex
 >
   <Header />
@@ -35,6 +56,9 @@ const ART = [
   <Main pageTitle={t.notFound.message} hideTitle>
     <pre class="ascii" slot="head" aria-hidden="true" set:html={ART} />
     <p class="not-found-text">{t.notFound.body}</p>
+    {otherLanguages.length > 0 && (
+      <NotFoundLanguages languages={otherLanguages} />
+    )}
   </Main>
 
   <Footer />
