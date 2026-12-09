@@ -1,8 +1,14 @@
-# Contributing to starglow
+# Contributing to starglow-custom
 
-Thanks for helping. starglow is a small theme with a strong opinion about
-staying minimal, so please open an issue before a large change or a new
-feature: it saves both of us time.
+Thanks for helping. starglow-custom adds optional features to
+[starglow](https://github.com/glowing-space/starglow) and merges its releases.
+A problem in starglow itself, in a part starglow-custom did not change, goes
+[upstream](https://github.com/glowing-space/starglow).
+
+starglow is a small theme with a strong opinion about staying minimal, and
+starglow-custom keeps to it, so please open an issue before a large change or
+a new feature: it saves both of us time. A new feature has a config key and
+keeps the starglow look by default.
 
 ## Ground rules
 

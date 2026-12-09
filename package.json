@@ -6,9 +6,9 @@
   "description": "A minimal Astro theme for blogs, notes and projects",
   "license": "MIT",
   "author": "Andrii Filiurskyi (https://github.com/filiurskyi)",
-  "homepage": "https://glowing-space.github.io/starglow/",
-  "repository": "github:glowing-space/starglow",
-  "bugs": "https://github.com/glowing-space/starglow/issues",
+  "homepage": "https://demitas1.github.io/starglow-custom/",
+  "repository": "github:demitas1/starglow-custom",
+  "bugs": "https://github.com/demitas1/starglow-custom/issues",
   "engines": {
     "node": ">=22.23.4"
   },

@@ -1,16 +1,29 @@
-# starglow
+# starglow-custom
 
-A minimal, developer-flavoured Astro theme for blogs, notes and projects.
-Dark first, its own colour palettes, a little 2000s glow.
+A modified version of [starglow](https://github.com/glowing-space/starglow),
+the minimal, developer-flavoured Astro theme for blogs, notes and projects.
+It adds optional features on top of starglow and merges every starglow
+release.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/home-light.png">
   <img alt="Home page of the demo site in the dark starglow palette: a pink pixel wordmark under a softly glowing header band, a short intro, a row of specialties in monospace, a list of posts and notes with their dates, and the preview tab in the bottom left corner" src=".github/assets/home-dark.png">
 </picture>
 
-**[Live demo](https://glowing-space.github.io/starglow/)** · [Releases](https://github.com/glowing-space/starglow/releases) · [Astro Themes](https://portal.astro.build/themes/starglow/)
+**[Live demo](https://demitas1.github.io/starglow-custom/)** · [starglow (upstream)](https://github.com/glowing-space/starglow) · [starglow demo](https://glowing-space.github.io/starglow/)
 
-## Features
+## Added in starglow-custom
+
+Each addition keeps the starglow look until you use it.
+
+- **Cover images** for notes and projects: `cover` and `coverAlt` in the
+  frontmatter show an image at the top of the page.
+  `features.coverImage.ogImage: true` also makes it the page's og:image.
+
+Planned: KaTeX math, Mermaid diagrams, and several languages with a language
+switcher.
+
+## starglow features
 
 - Posts, notes and projects, with tags and related content
 - Banded header with an optional ambient glow and a pixel wordmark
@@ -36,25 +49,34 @@ Dark first, its own colour palettes, a little 2000s glow.
 ## Get started
 
 ```bash
-git clone https://github.com/glowing-space/starglow.git my-site
+git clone https://github.com/demitas1/starglow-custom.git my-site
 cd my-site
-git remote rename origin starglow   # keeps upgrades a merge, see UPGRADING.md
+git remote rename origin custom     # keeps upgrades a merge
 pnpm install
 pnpm dev                            # http://localhost:4321/
 ```
 
 Edit `starglow.config.ts` (hover a key for its docs), set `site.url` and `site.base` to your origin and subpath, replace the demo content in `src/content/` and push: the GitHub Pages workflow deploys `dist/`.
 
+To upgrade, merge this repository: `git fetch custom && git merge custom/main`,
+then `pnpm install && pnpm build`. [UPGRADING.md](UPGRADING.md) lists the files
+that are yours; it is written for starglow, so read `custom/main` where it says
+a starglow release.
+
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-first; security issues go through [SECURITY.md](SECURITY.md).
+Issues and pull requests about the additions are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first; security issues go through
+[SECURITY.md](SECURITY.md). Report problems in starglow itself
+[upstream](https://github.com/glowing-space/starglow).
 
 ## Credits
 
 <img alt="glowing.space" src=".github/assets/glowing-space.png" width="228">
 
-Made by [Andrii Filiurskyi](https://github.com/filiurskyi), a
+starglow-custom is maintained by [demitas1](https://github.com/demitas1).
+
+starglow is made by [Andrii Filiurskyi](https://github.com/filiurskyi), a
 [glowing.space](https://glowing.space) project.
 
 Originally inspired by [AstroPaper](https://github.com/satnaing/astro-paper).
@@ -64,5 +86,5 @@ AI was used in research, writing, or editing.
 
 ## Licence
 
-[MIT](LICENSE). Keeping the "powered by starglow" footer credit is
-appreciated, not required.
+[MIT](LICENSE), as starglow. Keeping the "powered by starglow" footer credit
+is appreciated, not required.

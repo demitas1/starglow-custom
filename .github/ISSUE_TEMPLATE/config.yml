@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and ideas
+  - name: Questions about the starglow theme itself
     url: https://github.com/glowing-space/starglow/discussions
-    about: Ask how to do something or suggest an idea before opening an issue.
+    about: Ask upstream about features that starglow-custom did not add.
   - name: Security vulnerability
-    url: https://github.com/glowing-space/starglow/security/advisories/new
+    url: https://github.com/demitas1/starglow-custom/security/advisories/new
     about: Report security issues privately, never as a public issue.

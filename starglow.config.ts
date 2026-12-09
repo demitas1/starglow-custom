@@ -7,8 +7,8 @@ export default defineStarglowConfig({
     // Header, <title> and feeds. Used by: Layout, Header, rss.xml, OG images.
     title: "halvard",
     // Origin the site is served from, and the subpath under it ("" = root).
-    url: "https://glowing-space.github.io",
-    base: "/starglow",
+    url: "https://demitas1.github.io",
+    base: "/starglow-custom",
     // The home page meta description, the RSS feed and the WebSite data.
     description:
       "Noor Halvard writes about CSS, accessibility, typography and the starglow theme.",
@@ -17,7 +17,7 @@ export default defineStarglowConfig({
     // Source repository of your site: the footer "source" link and the base
     // of features.editPost. The footer leaves the link out when another
     // footer link has the same URL, as the credit does here. Empty = neither.
-    sourceUrl: "https://github.com/glowing-space/starglow",
+    sourceUrl: "https://github.com/demitas1/starglow-custom",
     lang: "en",
     // IANA timezone for post dates. ./dev.sh reads this line too.
     timezone: "UTC",
@@ -85,7 +85,7 @@ export default defineStarglowConfig({
   // already has (the credit, an earlier badge) is left out of the footer.
   links: [
     { type: "rss", url: "/rss.xml" },
-    { type: "github", url: "https://github.com/glowing-space/starglow" },
+    { type: "github", url: "https://github.com/demitas1/starglow-custom" },
     // An address kept out of the HTML: { type: "email", url: "mailto:you@x",
     // hideAddress: true } links to /contact/#email. encodedAddress (from
     // encodeEmail) keeps it out of the repo too, and keepMailto keeps the
