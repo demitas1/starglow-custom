@@ -11,7 +11,7 @@ import { slugifyAll } from "@/utils/slugify";
 import { tplStr, useTranslations, useLocale } from "@/i18n";
 import config from "@/config";
 
-const items = await getAllItems();
+const items = await getAllItems(useLocale(Astro));
 const tags = getUniqueTags(items).map(({ tag, tagName }) => ({
   tag,
   tagName,

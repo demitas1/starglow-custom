@@ -1,5 +1,5 @@
 ---
-import { type CollectionEntry, getEntry } from "astro:content";
+import { type CollectionEntry, getCollection, getEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
@@ -7,7 +7,7 @@ import Main from "@/components/Main.astro";
 import RelatedContent from "@/components/RelatedContent.astro";
 import Cover from "@/components/Cover.astro";
 import BackButton from "@/pages/blog/[...slug]/_components/BackButton.astro";
-import { getProjectUrl, getVisibleProjects } from "@/utils/content/projects";
+import { getAllVisibleProjects, getProjectUrl } from "@/utils/content/projects";
 import { coverOgImage } from "@/utils/content/cover";
 import { postToItem, type ContentItem } from "@/utils/content/items";
 import { postFilter } from "@/utils/postFilter";
@@ -15,37 +15,70 @@ import { requireSite, softwareSourceCode, toJsonLd } from "@/utils/jsonLd";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import config from "@/config";
 import { tplStr, useTranslations, useLocale } from "@/i18n";
+import { routeLocale, splitLocale } from "@/i18n/locales";
+import TranslationNotice from "@/components/TranslationNotice.astro";
+import {
+  listed,
+  localize,
+  type TranslationStatus,
+} from "@/utils/content/locale";
 
-export async function getStaticPaths() {
-  const projects = await getVisibleProjects();
+export async function getStaticPaths({
+  routePattern,
+}: {
+  routePattern: string;
+}) {
+  const locale = routeLocale(routePattern);
+  // Related posts in this language: its translation, or the one standing in.
+  const posts = new Map(
+    listed((await getCollection("posts")).filter(postFilter), locale).map(
+      page => [page.baseId, page.entry]
+    )
+  );
   return Promise.all(
-    projects.map(async project => {
-      if (project.body?.trim()) {
-        throw new Error(
-          `[projects] ${project.filePath}: project pages render metadata only; remove the Markdown body`
-        );
-      }
-      const related: ContentItem[] = [];
-      for (const ref of project.data.relatedPosts) {
-        const post = await getEntry(ref);
-        if (!post) {
+    localize(await getAllVisibleProjects(), locale).map(
+      async ({ entry: project, status, entryLocale, translations }) => {
+        if (project.body?.trim()) {
           throw new Error(
-            `[projects] ${project.filePath}: relatedPosts "${ref.id}" not found (use the post id, e.g. 2026/my-post)`
+            `[projects] ${project.filePath}: project pages render metadata only; remove the Markdown body`
           );
         }
-        if (postFilter(post)) related.push(postToItem(post));
+        const related: ContentItem[] = [];
+        for (const ref of project.data.relatedPosts) {
+          const post = await getEntry(ref);
+          if (!post) {
+            throw new Error(
+              `[projects] ${project.filePath}: relatedPosts "${ref.id}" not found (use the post id, e.g. 2026/my-post)`
+            );
+          }
+          const shown = posts.get(splitLocale(post.id).path);
+          if (shown) related.push(postToItem(shown, locale));
+        }
+        return {
+          params: { slug: splitLocale(project.id).path },
+          props: {
+            project,
+            related,
+            translation: status,
+            entryLocale,
+            translations,
+          },
+        };
       }
-      return { params: { slug: project.id }, props: { project, related } };
-    })
+    )
   );
 }
 
 type Props = {
   project: CollectionEntry<"projects">;
   related: ContentItem[];
+  translation: TranslationStatus;
+  entryLocale: string;
+  translations: string[];
 };
 
-const { project, related } = Astro.props;
+const { project, related, translation, entryLocale, translations } =
+  Astro.props;
 const {
   title,
   description,
@@ -57,7 +90,8 @@ const {
   cover,
   coverAlt,
 } = project.data;
-const t = useTranslations(useLocale(Astro));
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
 
 const links = [
   { label: t.project.source, href: githubUrl },
@@ -74,7 +108,7 @@ const image =
   coverOg?.url ??
   new URL(
     generatedOg
-      ? `${getProjectUrl(project.id)}index.png`
+      ? `${getProjectUrl(project.id, locale)}index.png`
       : resolveDefaultOgImagePath(config),
     Astro.site
   ).href;
@@ -93,6 +127,13 @@ const projectJsonLd = toJsonLd(
 ---
 
 <Layout
+  translation={{
+    status: translation,
+    title,
+    url: getProjectUrl(project.id),
+    locale: entryLocale,
+    translations,
+  }}
   title={`${title} | ${config.site.title}`}
   description={description}
   canonicalURL={canonical}
@@ -110,7 +151,12 @@ const projectJsonLd = toJsonLd(
   </Fragment>
   <Header />
 
-  <Main pageTitle={title} trackBack={false} data-pagefind-body>
+  <Main
+    pageTitle={title}
+    titleLang={entryLocale}
+    trackBack={false}
+    data-pagefind-body={translation === "fallback" ? undefined : true}
+  >
     <Fragment slot="meta">
       <p class="meta">
         <span>{t.content.typeProject.toLowerCase()}</span>
@@ -134,9 +180,16 @@ const projectJsonLd = toJsonLd(
       </p>
     )}
 
+    <TranslationNotice textLocale={entryLocale} />
+
     {cover && coverAlt && <Cover src={cover} alt={coverAlt} />}
 
-    <p class="plain-text">{description}</p>
+    <p
+      class="plain-text"
+      lang={entryLocale !== locale ? entryLocale : undefined}
+    >
+      {description}
+    </p>
 
     {(stack.length > 0 || links.length > 0) && (
       <dl class="facts">

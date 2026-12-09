@@ -1,0 +1,26 @@
+---
+import { tplStr, useTranslations, useLocale } from "@/i18n";
+
+/**
+ * Above a page shown in another language because it has no translation
+ * (`features.i18n.fallback: "show"`). Renders nothing otherwise.
+ */
+type Props = {
+  /** The language of the text below, when it is not the page's. */
+  textLocale?: string;
+};
+
+const { textLocale } = Astro.props;
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
+const languageName =
+  textLocale &&
+  (new Intl.DisplayNames([locale], { type: "language" }).of(textLocale) ??
+    textLocale);
+---
+
+{textLocale && textLocale !== locale && (
+  <p class="translation-notice" data-pagefind-ignore>
+    {tplStr(t.i18n.fallbackNotice, { language: languageName ?? textLocale })}
+  </p>
+)}

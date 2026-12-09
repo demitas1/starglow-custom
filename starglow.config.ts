@@ -19,6 +19,8 @@ export default defineStarglowConfig({
     // footer link has the same URL, as the credit does here. Empty = neither.
     sourceUrl: "https://github.com/demitas1/starglow-custom",
     lang: "en",
+    // Languages of the site: "en" at /, "ja" at /ja/, and a switcher in the header.
+    locales: ["en", "ja"],
     // IANA timezone for post dates. ./dev.sh reads this line too.
     timezone: "UTC",
     dir: "ltr",

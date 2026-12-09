@@ -136,6 +136,14 @@ const pages: Page[] = files
   });
 const home = read(join(DIST, "index.html"));
 
+/** A page shown in another language (features.i18n.fallback: "show"). */
+const isStandIn = ({ html }: Page): boolean =>
+  html.includes('class="translation-notice"');
+
+/** A page that asks search engines to leave it out: 404, "missing" pages. */
+const isNoindex = ({ head }: Page): boolean =>
+  /<meta name="robots" content="noindex">/.test(head);
+
 function distFileOf(url: string, base = site.href): string | undefined {
   try {
     const resolved = new URL(url, base);
@@ -191,13 +199,25 @@ type Entry = {
   ogImage?: string;
 };
 
+// Languages served under a prefix (site.locales): their entries sit in a
+// folder of that name, and their routes start with it (`/ja/notes/...`).
+const PREFIXED_LOCALES = (config.site.locales ?? []).filter(
+  locale => locale !== config.site.lang
+);
+const LOCALE_PREFIX = new RegExp(
+  `^/(?:${PREFIXED_LOCALES.join("|") || "(?!)"})/`
+);
+
 function sourceEntries(): Entry[] {
   const now = Date.now();
   return COLLECTIONS.flatMap(({ name, base, prefix }) =>
     walk(base).flatMap((file): Entry[] => {
-      const parts = relative(base, file).split(sep);
-      if (!/\.mdx?$/.test(file) || parts.some(part => part.startsWith("_")))
+      const all = relative(base, file).split(sep);
+      if (!/\.mdx?$/.test(file) || all.some(part => part.startsWith("_")))
         return [];
+      const localized = all.length > 1 && PREFIXED_LOCALES.includes(all[0]!);
+      const lang = localized ? `/${all[0]}` : "";
+      const parts = localized ? all.slice(1) : all;
       const source = read(file);
       const fm = frontmatterOf(source);
       const id = parts.join("/").replace(/\.mdx?$/, "");
@@ -205,7 +225,10 @@ function sourceEntries(): Entry[] {
       return [
         {
           collection: name,
-          route: name === "pages" && id === "home" ? "/" : `${prefix}${id}/`,
+          route:
+            name === "pages" && id === "home"
+              ? `${lang}/`
+              : `${lang}${prefix}${id}/`,
           draft: isDraft(source),
           future:
             name === "blog" &&
@@ -483,13 +506,16 @@ function sitemapLocations(file: string): string[] {
 
 /**
  * The sitemap lists exactly the built page routes: absolute, on the origin,
- * with a trailing slash, and without drafts.
+ * with a trailing slash, and without drafts or noindex pages.
  */
 function checkSitemap(): void {
   const indexFile = join(DIST, "sitemap-index.xml");
   if (!existsSync(indexFile)) return fail("", "sitemap-index.xml missing");
   const built = new Set(
-    pages.map(page => page.route).filter(route => route.endsWith("/"))
+    pages
+      .filter(page => !isNoindex(page) && !isStandIn(page))
+      .map(page => page.route)
+      .filter(route => route.endsWith("/"))
   );
   const listed = new Set<string>();
   for (const location of sitemapLocations(indexFile)) {
@@ -527,36 +553,79 @@ function checkRobots(): void {
     if (!lines.includes(line)) fail("robots.txt", `missing "${line}"`);
 }
 
-function checkRssFeed(): void {
-  const file = join(DIST, "rss.xml");
+/**
+ * Each language's feed (/rss.xml, /ja/rss.xml with site.locales): its self
+ * link and language, and items that link to built pages written in that
+ * language (no noindex pages, no stand-ins in another language).
+ */
+function checkRssFeed(prefix: string, locale: string): void {
+  const name = `${prefix}rss.xml`;
+  const file = join(DIST, name);
   if (!existsSync(file)) return;
   const xml = read(file);
   const channel = xml.split("<item>")[0] ?? "";
   if (!/<rss\b[^>]*\sxmlns:atom="http:\/\/www\.w3\.org\/2005\/Atom"/.test(xml))
-    fail("rss.xml", "atom namespace not declared");
+    fail(name, "atom namespace not declared");
   const self = [...channel.matchAll(/<atom:link\b[^>]*>/g)]
     .map(match => match[0])
     .find(tag => attr(tag, "rel") === "self");
   const href = self === undefined ? undefined : attr(self, "href");
-  if (href === undefined) fail("rss.xml", 'no atom:link rel="self"');
-  else if (href !== `${origin}/rss.xml`)
-    fail("rss.xml", `self link ${href} is not ${origin}/rss.xml`);
-  if (!/<language>\s*\S[^<]*<\/language>/.test(channel))
-    fail("rss.xml", "no <language>");
+  if (href === undefined) fail(name, 'no atom:link rel="self"');
+  else if (href !== `${origin}/${name}`)
+    fail(name, `self link ${href} is not ${origin}/${name}`);
+  const language = /<language>\s*([^<]*?)\s*<\/language>/.exec(channel)?.[1];
+  if (!language) fail(name, "no <language>");
+  else if (language !== locale)
+    fail(name, `<language>${language}</language> is not ${locale}`);
   if (xml.includes("<pubDate>") && !/<lastBuildDate>[^<]+</.test(channel))
-    fail("rss.xml", "items have a pubDate but there is no <lastBuildDate>");
+    fail(name, "items have a pubDate but there is no <lastBuildDate>");
+  for (const [, link] of xml.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)) {
+    const page = distFileOf(link!);
+    if (!page) {
+      fail(name, `item ${link} has no dist page`);
+      continue;
+    }
+    const html = read(page);
+    if (/<meta name="robots" content="noindex">/.test(html))
+      fail(name, `item ${link} is a noindex page`);
+    else if (html.includes('class="translation-notice"'))
+      fail(name, `item ${link} is shown in another language`);
+  }
 }
 
-function checkCanonical({ name, route, head }: Page): void {
+function checkCanonical({ name, route, head, html }: Page): void {
   const canonicals = [
     ...head.matchAll(/<link\b[^>]*\srel=["']?canonical["']?[^>]*>/gi),
   ].map(match => attr(match[0], "href") ?? "");
   if (canonicals.length !== 1)
     fail(name, `${canonicals.length} canonical links`);
-  const expected = entryOf.get(route)?.canonicalUrl ?? `${origin}${route}`;
+  // A page shown in another language (features.i18n.fallback: "show")
+  // points at the original, in the default language.
+  const original = isStandIn({ html } as Page)
+    ? route.replace(LOCALE_PREFIX, "/")
+    : route;
+  const expected =
+    entryOf.get(original)?.canonicalUrl ?? `${origin}${original}`;
   for (const canonical of canonicals)
     if (canonical !== expected)
       fail(name, `canonical ${canonical} != ${expected}`);
+}
+
+/**
+ * Languages (site.locales): no redirects, and every hreflang link points at
+ * a built page that is indexable, so it holds the same page in that language.
+ */
+function checkLanguages({ name, html, head }: Page): void {
+  if (/<meta\b[^>]*http-equiv=["']?refresh/i.test(html))
+    fail(name, "meta refresh (pages must not redirect)");
+  for (const match of head.matchAll(
+    /<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g
+  )) {
+    const file = distFileOf(match[2]!);
+    if (!file) fail(name, `hreflang ${match[1]} ${match[2]} has no dist page`);
+    else if (/<meta name="robots" content="noindex">/.test(read(file)))
+      fail(name, `hreflang ${match[1]} ${match[2]} is a noindex page`);
+  }
 }
 
 // --- Accessibility ----------------------------------------------------------
@@ -898,8 +967,10 @@ run("links", () => {
 run("discovery", () => {
   checkSitemap();
   checkRobots();
-  checkRssFeed();
+  checkRssFeed("", config.site.lang);
+  for (const locale of PREFIXED_LOCALES) checkRssFeed(`${locale}/`, locale);
   pages.forEach(checkCanonical);
+  pages.forEach(checkLanguages);
 });
 run("search", () => {
   checkSearchBundle();

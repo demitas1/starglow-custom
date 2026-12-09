@@ -11,7 +11,7 @@ import config from "@/config";
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
 
-const projects = sortProjects(await getVisibleProjects());
+const projects = sortProjects(await getVisibleProjects(locale));
 ---
 
 <Layout title={`${t.pages.projectsTitle} | ${config.site.title}`}>

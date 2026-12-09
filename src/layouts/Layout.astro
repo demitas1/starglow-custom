@@ -1,7 +1,11 @@
 ---
-import { useLocale } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import MissingTranslation from "@/components/MissingTranslation.astro";
+import { DEFAULT_LOCALE, isMultilingual } from "@/i18n/locales";
+import { getAlternates } from "@/utils/alternates";
 import { Font, fontData } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getAssetPath } from "@/utils/withBase";
 import { corePreloads } from "@/utils/fontPreloads";
@@ -29,10 +33,38 @@ export type Props = {
   /** Asks search engines to leave the page out of their index (404 page). */
   noindex?: boolean;
   bodyClass?: string;
+  /**
+   * A page of one language that has no translation (`site.locales`):
+   * "missing" replaces the page with a short one that says so (noindex);
+   * "fallback" points the canonical at the original.
+   */
+  translation?: {
+    status: "translated" | "fallback" | "missing";
+    /** The original's title, URL and language. */
+    title: string;
+    url: string;
+    locale: string;
+    /** The languages with their own version (hreflang); none: every one. */
+    translations?: string[];
+  };
 };
 
 const { site } = config;
 const { cloudflareToken } = config.analytics;
+
+const { translation } = Astro.props;
+const missing = translation?.status === "missing" ? translation : undefined;
+const original =
+  translation && translation.status !== "translated"
+    ? new URL(translation.url, Astro.site).href
+    : undefined;
+// A "missing" page is the same small page whatever it stands for.
+const props = missing
+  ? {
+      title: `${useTranslations(useLocale(Astro)).i18n.missingTitle} | ${site.title}`,
+      noindex: true,
+    }
+  : Astro.props;
 
 const {
   title = site.title,
@@ -46,7 +78,7 @@ const {
   publishedTime,
   modifiedTime,
   bodyClass,
-} = Astro.props;
+} = { ...props, ...(original && !missing && { canonicalURL: original }) };
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
 const {
@@ -65,9 +97,25 @@ const paletteStyles = preview
       { [palette.dark]: palettes.dark[palette.dark]! },
       { [palette.light]: palettes.light[palette.light]! }
     );
+// hreflang: this page in the languages that have it, when this one is its
+// own (not a stand-in or a "missing" page).
+const alternates =
+  isMultilingual &&
+  !props.noindex &&
+  (translation === undefined || translation.status === "translated")
+    ? (await getAlternates(Astro.url.pathname, useLocale(Astro))).filter(
+        alternate =>
+          alternate.exact &&
+          (translation?.translations?.includes(alternate.locale) ?? true)
+      )
+    : [];
+const defaultAlternate = alternates.find(
+  alternate => alternate.locale === DEFAULT_LOCALE
+);
 const sourceBanner = site.sourceBanner ? `<!--\n${site.sourceBanner}\n-->` : "";
-const rssHref = getAssetPath("rss.xml");
-const sections = await getSections();
+// The feed of this page's language (site.locales): /rss.xml, /ja/rss.xml.
+const rssHref = `${getRelativeLocaleUrl(useLocale(Astro), "")}rss.xml`;
+const sections = await getSections(useLocale(Astro));
 const hasFeed = sections.posts || sections.notes;
 // A stored toggle choice, else appearance.defaultMode. theme.ts reads __theme.
 const THEME_BOOT = `(function () {
@@ -120,6 +168,21 @@ const PREVIEW_BOOT = `(function () {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     <link rel="canonical" href={canonicalURL} />
+    {alternates.length > 1 &&
+      alternates.map(alternate => (
+        <link
+          rel="alternate"
+          hreflang={alternate.locale}
+          href={new URL(alternate.href, Astro.site).href}
+        />
+      ))}
+    {alternates.length > 1 && defaultAlternate && (
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={new URL(defaultAlternate.href, Astro.site).href}
+      />
+    )}
     <style is:inline set:html={paletteStyles}></style>
     <meta name="robots" content="max-image-preview:large" />
     {noindex && <meta name="robots" content="noindex" />}
@@ -188,7 +251,7 @@ const PREVIEW_BOOT = `(function () {
     <!-- Filled at runtime by theme.ts -->
     <meta name="theme-color" content="" />
 
-    <slot name="head" />
+    {!missing && <slot name="head" />}
 
     {site.googleVerification && (
       <meta name="google-site-verification" content={site.googleVerification} />
@@ -208,7 +271,7 @@ const PREVIEW_BOOT = `(function () {
       bodyClass,
     ]}
   >
-    <slot />
+    {missing ? <MissingTranslation {...missing} /> : <slot />}
     {
       // After the page head in tree order, so it can anchor to it.
       (preview || ambient !== "none") && (

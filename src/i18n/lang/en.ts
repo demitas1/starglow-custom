@@ -152,4 +152,15 @@ export default {
     message: "404: page not found",
     body: "The link may be old, or the page moved.",
   },
+  i18n: {
+    switchLanguage: "Switch language",
+    languageName: "English",
+    switchTo: "Read in English",
+    missingTitle: "Not available in English",
+    missingBody: "“{{title}}” has no English version.",
+    readOriginal: "Read it in {{language}}",
+    goHome: "Go to the English home page",
+    fallbackNotice:
+      "This page has no English translation yet, so it is shown in {{language}}.",
+  },
 } satisfies UIStrings;

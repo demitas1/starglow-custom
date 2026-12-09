@@ -1,10 +1,12 @@
-// Pure id builders for content collections. No `astro:` imports, so
-// `content.config.ts` can import this module.
+// Pure id builders for content collections. No `astro:` or config imports,
+// so `content.config.ts` and the scripts in scripts/ can import this module.
 
 export const NOTE_PATH = "src/content/notes";
 
 const NOTE_ENTRY_PATTERN = /^(\d{4})\/([a-z0-9]+(?:-[a-z0-9]+)*)\.mdx?$/;
-const NOTE_ID_PATTERN = /^(\d{4})\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+// A translation's id starts with its locale folder: `ja/2026/my-note`.
+const NOTE_ID_PATTERN =
+  /^(?:[A-Za-z0-9-]+\/)?(\d{4})\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /**
  * Content id of a note, `<year>/<slug>`, from its path under `src/content/notes/`
@@ -21,7 +23,10 @@ export function noteEntryId(entry: string): string {
   return `${year}/${slug}`;
 }
 
-/** Splits a `YYYY/slug` note id into the route params of the note page. */
+/**
+ * Splits a `YYYY/slug` note id into the route params of the note page. A
+ * translation's locale folder (`ja/`) is not part of them.
+ */
 export function getNoteParts(id: string): { year: string; slug: string } {
   const match = NOTE_ID_PATTERN.exec(id);
   if (!match) {

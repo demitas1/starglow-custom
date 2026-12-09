@@ -247,6 +247,7 @@ samp,
 .back-link,
 .section-head a,
 .draft-word,
+.lang-word,
 .status,
 .app-prose figcaption,
 .block-label,
@@ -474,6 +475,94 @@ body {
   color: var(--foreground);
 }
 
+/* site.locales: the language menu (LanguageSwitcher.astro). */
+.lang-menu {
+  position: relative;
+}
+
+.lang-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s2) 0;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  list-style: none;
+}
+
+.lang-menu-button::-webkit-details-marker {
+  display: none;
+}
+
+.lang-menu-button:hover,
+.lang-menu[open] .lang-menu-button {
+  color: var(--foreground);
+}
+
+.lang-menu-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lang-menu-button .lang-menu-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.lang-menu[open] .lang-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.lang-menu-code {
+  font: var(--t-label);
+  font-weight: 600;
+}
+
+.lang-menu-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 50;
+  min-width: 9rem;
+  margin: var(--s1) 0 0;
+  padding: var(--s1) 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  background: var(--background);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+}
+
+.lang-menu-list a {
+  display: block;
+  padding: var(--s1) var(--s4);
+  font: var(--t-action);
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.lang-menu-list a:hover {
+  color: var(--accent);
+}
+
+.lang-menu-list a[aria-current] {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.lang-menu-short {
+  margin-inline-end: var(--s2);
+  font: var(--t-badge);
+  font-family: var(--font-mono);
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-menu-chevron {
+    transition: none;
+  }
+}
+
 .icon-btn svg {
   width: 16px;
   height: 16px;
@@ -696,7 +785,8 @@ body {
   color: var(--muted-foreground);
 }
 
-.draft-word {
+.draft-word,
+.lang-word {
   margin-inline-start: var(--s2);
   font: var(--t-meta);
   color: var(--muted-foreground);
@@ -761,6 +851,14 @@ body {
   overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* site.locales: above a page shown in another language (TranslationNotice.astro). */
+.translation-notice {
+  margin: 0 0 var(--s5);
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: var(--s3);
+  color: var(--muted-foreground);
 }
 
 .draft-note {

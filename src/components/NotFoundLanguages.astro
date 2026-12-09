@@ -1,0 +1,33 @@
+---
+/**
+ * The root 404 page's text in the other languages (site.locales). GitHub
+ * Pages serves that page for every missing path; under a language's prefix
+ * (/ja/...), this inline script swaps in that language's text.
+ */
+type Props = {
+  languages: {
+    locale: string;
+    /** The language's home, base included: /ja/. */
+    prefix: string;
+    title: string;
+    message: string;
+    body: string;
+  }[];
+};
+
+const { languages } = Astro.props;
+---
+
+<script is:inline define:vars={{ languages }}>
+  const language = languages.find(({ prefix }) =>
+    location.pathname.startsWith(prefix)
+  );
+  if (language) {
+    document.documentElement.lang = language.locale;
+    document.title = language.title;
+    const title = document.querySelector("h1");
+    if (title) title.textContent = language.message;
+    const body = document.querySelector(".not-found-text");
+    if (body) body.textContent = language.body;
+  }
+</script>

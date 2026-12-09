@@ -11,6 +11,7 @@ import {
   noteEntryId,
   projectEntryId,
 } from "@/utils/content/entryIds";
+import { withLocaleFolder } from "@/i18n/locales";
 import { tagList, title } from "@/utils/content/fields";
 
 export const BLOG_PATH = "src/content/blog";
@@ -100,11 +101,13 @@ const posts = defineCollection({
       pattern: "**/[^_]*.{md,mdx}",
       base: `./${BLOG_PATH}`,
       generateId: ({ entry, base, data }) =>
-        postEntryId(
-          entry,
-          data,
-          config.site.timezone,
-          readFileSync(new URL(entry, base), "utf8")
+        withLocaleFolder(entry, path =>
+          postEntryId(
+            path,
+            data,
+            config.site.timezone,
+            readFileSync(new URL(entry, base), "utf8")
+          )
         ),
     })
   ),
@@ -135,7 +138,7 @@ const notes = defineCollection({
     glob({
       pattern: "**/[^_]*.{md,mdx}",
       base: `./${NOTE_PATH}`,
-      generateId: ({ entry }) => noteEntryId(entry),
+      generateId: ({ entry }) => withLocaleFolder(entry, noteEntryId),
     })
   ),
   schema: ({ image }) =>
@@ -155,7 +158,7 @@ const projects = defineCollection({
   loader: glob({
     pattern: "**/[^_]*.{md,mdx}",
     base: `./${PROJECT_PATH}`,
-    generateId: ({ entry }) => projectEntryId(entry),
+    generateId: ({ entry }) => withLocaleFolder(entry, projectEntryId),
   }),
   schema: ({ image }) =>
     frontmatter({

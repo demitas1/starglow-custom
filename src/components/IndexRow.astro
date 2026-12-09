@@ -27,6 +27,11 @@ type Props = {
   desc?: string;
   /** view-transition-name of the title, shared with the page's h1. */
   transitionName?: string;
+  /**
+   * The language the linked page is written in (site.locales). When it is
+   * not the page's, the title gets `lang` and a code mark, e.g. "EN".
+   */
+  lang?: string;
 };
 
 const {
@@ -43,8 +48,14 @@ const {
   email,
   desc,
   transitionName,
+  lang,
 } = Astro.props;
-const t = useTranslations(useLocale(Astro));
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
+const otherLang = lang && lang !== locale ? lang : undefined;
+const otherLangName =
+  otherLang &&
+  new Intl.DisplayNames([locale], { type: "language" }).of(otherLang);
 ---
 
 <li>
@@ -52,11 +63,18 @@ const t = useTranslations(useLocale(Astro));
     {kind && <span class="kind">{kind}</span>}
     <span
       class="name"
+      lang={otherLang}
       style={
         transitionName ? { viewTransitionName: transitionName } : undefined
       }
     >
       {title}
+      {otherLang && (
+        <span class="lang-word" lang={locale} title={otherLangName}>
+          <span aria-hidden="true">{otherLang.toUpperCase()}</span>
+          <span class="sr-only">({otherLangName})</span>
+        </span>
+      )}
       {import.meta.env.DEV && draft && (
         <span class="draft-word">{t.post.draft.toLowerCase()}</span>
       )}

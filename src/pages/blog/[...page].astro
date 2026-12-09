@@ -8,10 +8,13 @@ import Footer from "@/components/Footer.astro";
 import Pagination from "@/components/Pagination.astro";
 import { getPostItems } from "@/utils/content/items";
 import { useTranslations, useLocale } from "@/i18n";
+import { routeLocale } from "@/i18n/locales";
 import config from "@/config";
 
-export const getStaticPaths = (async ({ paginate }) => {
-  return paginate(await getPostItems(), { pageSize: config.posts.perPage });
+export const getStaticPaths = (async ({ paginate, routePattern }) => {
+  return paginate(await getPostItems(routeLocale(routePattern)), {
+    pageSize: config.posts.perPage,
+  });
 }) satisfies GetStaticPaths;
 
 const { page } = Astro.props;

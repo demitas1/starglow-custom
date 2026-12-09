@@ -6,6 +6,8 @@ import config from "@/config";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { resolveTimezone } from "@/utils/resolveTimezone";
+import { DEFAULT_LOCALE, splitLocale } from "@/i18n/locales";
+import { listed } from "./locale";
 import { getNoteDate, getNoteUrl } from "./notes";
 import { isVisible } from "./visibility";
 
@@ -28,6 +30,8 @@ export type ContentItem = {
   year: string;
   tags: string[];
   draft?: boolean;
+  /** Language of the text: the list's, or the default one standing in. */
+  lang: string;
   postDates?: {
     pubDatetime: Date;
     modDatetime?: Date | null;
@@ -35,7 +39,11 @@ export type ContentItem = {
   };
 };
 
-export function postToItem(post: CollectionEntry<"posts">): ContentItem {
+/** `locale`: the language of the page the item links to (default: the post's). */
+export function postToItem(
+  post: CollectionEntry<"posts">,
+  locale?: string
+): ContentItem {
   const { title, description, tags, draft, pubDatetime, modDatetime } =
     post.data;
   return {
@@ -44,11 +52,12 @@ export function postToItem(post: CollectionEntry<"posts">): ContentItem {
     id: post.id,
     title,
     description,
-    url: getPostUrl(post.id, post.filePath),
+    url: getPostUrl(post.id, post.filePath, locale),
     date: modDatetime ?? pubDatetime,
-    year: post.id.split("/")[0],
+    year: splitLocale(post.id).path.split("/")[0],
     tags,
     draft,
+    lang: splitLocale(post.id).locale,
     postDates: {
       pubDatetime,
       modDatetime,
@@ -57,7 +66,11 @@ export function postToItem(post: CollectionEntry<"posts">): ContentItem {
   };
 }
 
-export function noteToItem(note: CollectionEntry<"notes">): ContentItem {
+/** `locale`: the language of the page the item links to (default: the note's). */
+export function noteToItem(
+  note: CollectionEntry<"notes">,
+  locale?: string
+): ContentItem {
   const { date, year } = getNoteDate(note);
   return {
     type: "note",
@@ -65,11 +78,12 @@ export function noteToItem(note: CollectionEntry<"notes">): ContentItem {
     id: note.id,
     title: note.data.title,
     description: note.data.description,
-    url: getNoteUrl(note.id),
+    url: getNoteUrl(note.id, locale),
     date,
     year,
     tags: note.data.tags,
     draft: note.data.draft,
+    lang: splitLocale(note.id).locale,
   };
 }
 
@@ -91,19 +105,36 @@ export function sortItems(items: ContentItem[]): ContentItem[] {
   );
 }
 
-/** Posts enter the item model only through getSortedPosts (postFilter). */
-export async function getPostItems(): Promise<ContentItem[]> {
-  return getSortedPosts(await getCollection("posts")).map(postToItem);
-}
-
-export async function getNoteItems(): Promise<ContentItem[]> {
-  return sortItems(
-    (await getCollection("notes")).filter(isVisible).map(noteToItem)
+/**
+ * Posts enter the item model only through getSortedPosts (postFilter). Each
+ * list is one language's (`site.locales`): its translations, plus the
+ * default language's posts standing in with `features.i18n.fallback: "show"`.
+ */
+export async function getPostItems(
+  locale: string = DEFAULT_LOCALE
+): Promise<ContentItem[]> {
+  const visible = getSortedPosts(await getCollection("posts"));
+  return getSortedPosts(listed(visible, locale).map(page => page.entry)).map(
+    post => postToItem(post, locale)
   );
 }
 
-export async function getAllItems(): Promise<ContentItem[]> {
-  return sortItems([...(await getPostItems()), ...(await getNoteItems())]);
+export async function getNoteItems(
+  locale: string = DEFAULT_LOCALE
+): Promise<ContentItem[]> {
+  const visible = (await getCollection("notes")).filter(isVisible);
+  return sortItems(
+    listed(visible, locale).map(page => noteToItem(page.entry, locale))
+  );
+}
+
+export async function getAllItems(
+  locale: string = DEFAULT_LOCALE
+): Promise<ContentItem[]> {
+  return sortItems([
+    ...(await getPostItems(locale)),
+    ...(await getNoteItems(locale)),
+  ]);
 }
 
 /**

@@ -248,7 +248,8 @@ const siteSchema = z.strictObject({
     })
     .optional(),
   /**
-   * HTML lang attribute, defaults to "en"
+   * HTML lang attribute, defaults to "en". With `locales`, the default
+   * language: the one at the root of the site.
    *
    * Used by: astro.config.ts (locale, UI strings), src/i18n/index.ts.
    */
@@ -256,6 +257,23 @@ const siteSchema = z.strictObject({
     .string()
     .regex(/^[A-Za-z0-9-]+$/, 'expected a locale such as "en" or "de"')
     .default("en"),
+  /**
+   * Every language the site is written in, `lang` included: `["en", "ja"]`.
+   * `lang` stays at the root (`/`), each other one gets its own prefix
+   * (`/ja/`), and the header gets a language switcher. Translations live in
+   * a folder per language next to the original, under the same path:
+   * `src/content/notes/ja/2026/my-note.md` translates
+   * `src/content/notes/2026/my-note.md`. Each needs
+   * `src/i18n/lang/<locale>.ts`. Not set = `[lang]`, a one-language site.
+   *
+   * Used by: astro.config.ts, src/i18n/locales.ts.
+   */
+  locales: z
+    .array(
+      z.string().regex(/^[A-Za-z0-9-]+$/, 'expected a locale such as "ja"')
+    )
+    .min(1)
+    .optional(),
   /**
    * IANA timezone for post dates, e.g. "Asia/Bangkok". Defaults to "UTC".
    *
@@ -406,6 +424,25 @@ const featuresSchema = z.strictObject({
    * src/components/ContentHead.astro, src/components/MermaidScript.astro.
    */
   mermaid: z.boolean().default(false),
+  /**
+   * Several languages (`site.locales`).
+   *
+   * Used by: src/utils/content/locale.ts.
+   */
+  i18n: z
+    .strictObject({
+      /**
+       * A page with no translation in a language: "hide" builds a short
+       * "not available in <language>" page there (noindex, linking to the
+       * original and to that language's home) and leaves it out of that
+       * language's lists, tags and feed; "show" builds the page in that
+       * language's interface with the original text and a notice, and lists
+       * it. Only the default language (`site.lang`) stands in for a missing
+       * translation. Defaults to "hide".
+       */
+      fallback: z.enum(["hide", "show"]).default("hide"),
+    })
+    .prefault({}),
 });
 
 const appearanceSchema = z
@@ -823,6 +860,21 @@ export const starglowConfigSchema = z
       .prefault({}),
   })
   .superRefine((config, ctx) => {
+    const { lang, locales } = config.site;
+    if (locales && !locales.includes(lang)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["site", "locales"],
+        message: `must include site.lang ("${lang}")`,
+      });
+    }
+    if (locales && new Set(locales).size !== locales.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["site", "locales"],
+        message: "lists a locale twice",
+      });
+    }
     if (config.features.editPost?.enabled && !config.site.sourceUrl?.trim()) {
       ctx.addIssue({
         code: "custom",

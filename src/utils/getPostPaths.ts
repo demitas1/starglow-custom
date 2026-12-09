@@ -1,13 +1,14 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { BLOG_PATH } from "@/content.config";
 import { slugifyStr } from "./slugify";
-import config from "@/config";
+import { splitLocale } from "@/i18n/locales";
 
+// A translation's locale folder (`blog/ja/...`) is not part of its URL path.
 function getPostPathSegments(filePath: string | undefined): string[] {
+  const inside = filePath?.replace(BLOG_PATH, "").replace(/^\/+/, "");
   return (
-    filePath
-      ?.replace(BLOG_PATH, "")
-      .split("/")
+    (inside === undefined ? undefined : splitLocale(inside).path)
+      ?.split("/")
       .filter(path => path !== "")
       .filter(path => !path.startsWith("_"))
       .slice(0, -1)
@@ -33,11 +34,14 @@ export function getPostSlug(id: string, filePath: string | undefined): string {
   return `/${getPostSlugPath(id, filePath)}`;
 }
 
-/** Link URL with locale and base applied: `/blog/2026/my-post`. */
+/**
+ * Link URL with locale and base applied: `/blog/2026/my-post`. The locale
+ * defaults to the post's own (`/ja/blog/...` for a translation).
+ */
 export function getPostUrl(
   id: string,
   filePath: string | undefined,
-  locale: string | undefined = config.site.lang
+  locale: string = splitLocale(id).locale
 ): string {
   return getRelativeLocaleUrl(locale, `blog/${getPostSlugPath(id, filePath)}`);
 }

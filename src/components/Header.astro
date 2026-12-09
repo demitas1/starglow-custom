@@ -5,6 +5,8 @@ import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import { getSections } from "@/utils/content/sections";
+import { isMultilingual } from "@/i18n/locales";
+import LanguageSwitcher from "@/components/LanguageSwitcher.astro";
 import { useTranslations, useLocale } from "@/i18n";
 import config from "@/config";
 
@@ -31,7 +33,7 @@ const isActive = (path: string) => {
   return currentPath === path || currentPathArray[0] === pathArray[0];
 };
 
-const sections = await getSections();
+const sections = await getSections(locale);
 const searchable = sections.posts || sections.notes || sections.projects;
 const homeUrl = getRelativeLocaleUrl(locale, "");
 const navItems = [
@@ -105,6 +107,7 @@ const navItems = [
             <IconSunHigh class="icon-sun" aria-hidden="true" />
           </button>
         )}
+        {isMultilingual && <LanguageSwitcher />}
       </div>
     </div>
     <nav class="site-nav" aria-label={t.a11y.mainNav}>

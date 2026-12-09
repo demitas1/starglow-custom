@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import config from "@/config";
+import { DEFAULT_LOCALE, splitLocale } from "@/i18n/locales";
+import { listed } from "./locale";
 import { isVisible } from "./visibility";
 
 type Project = CollectionEntry<"projects">;
@@ -29,13 +30,28 @@ export function sortProjects<
   );
 }
 
+/**
+ * `/projects/<slug>/`. The locale defaults to the project's own
+ * (`/ja/projects/...` for a translation).
+ */
 export function getProjectUrl(
   id: string,
-  locale: string | undefined = config.site.lang
+  locale: string = splitLocale(id).locale
 ): string {
-  return getRelativeLocaleUrl(locale, `projects/${id}`);
+  return getRelativeLocaleUrl(locale, `projects/${splitLocale(id).path}`);
 }
 
-export async function getVisibleProjects(): Promise<Project[]> {
+/** All visible projects, in every language. */
+export async function getAllVisibleProjects(): Promise<Project[]> {
   return (await getCollection("projects")).filter(isVisible);
+}
+
+/**
+ * The projects one language lists (`site.locales`): its translations, plus
+ * the default language's standing in with `features.i18n.fallback: "show"`.
+ */
+export async function getVisibleProjects(
+  locale: string = DEFAULT_LOCALE
+): Promise<Project[]> {
+  return listed(await getAllVisibleProjects(), locale).map(page => page.entry);
 }

@@ -9,16 +9,21 @@ Investigation notes for extending the **Starglow** Astro theme. Written as a sta
 
 ## Summary
 
-| Feature                                            | Status today          | Effort              | Notes                                                                                       |
-| -------------------------------------------------- | --------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
-| MDX                                                | ✅ Supported          | none                | `@astrojs/mdx` enabled; demo post `src/content/blog/2026/what-a-theme-demo-should-show.mdx` |
-| Images inside note/project body                    | ✅ Supported          | none                | Relative `![alt](./img.png)` is optimized by `src/utils/remarkImages.ts`                    |
-| Cover/thumbnail image for notes & projects         | ❌ Missing            | small (~1h)         | Add schema field + render                                                                   |
-| Math (KaTeX)                                       | ❌ Missing            | small (<1h)         | `remark-math` + `rehype-katex`                                                              |
-| Mermaid diagrams                                   | ❌ Missing            | small–medium (1–2h) | Must keep Shiki away from ` ```mermaid ` blocks                                             |
-| Multiple languages + switcher next to theme toggle | ⚠️ Single-locale only | medium (days)       | UI strings already externalized; routing is the main work                                   |
+| Feature                                            | Status today             | Effort              | Notes                                                                                       |
+| -------------------------------------------------- | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------- |
+| MDX                                                | ✅ Supported             | none                | `@astrojs/mdx` enabled; demo post `src/content/blog/2026/what-a-theme-demo-should-show.mdx` |
+| Images inside note/project body                    | ✅ Supported             | none                | Relative `![alt](./img.png)` is optimized by `src/utils/remarkImages.ts`                    |
+| Cover/thumbnail image for notes & projects         | ✅ Done (`dd1cdd1`)      | small (~1h)         | Add schema field + render                                                                   |
+| Math (KaTeX)                                       | ✅ Done (`3e49bc3`)      | small (<1h)         | `remark-math` + `rehype-katex`                                                              |
+| Mermaid diagrams                                   | ✅ Done (`4ce4c3d`)      | small–medium (1–2h) | Must keep Shiki away from ` ```mermaid ` blocks                                             |
+| Multiple languages + switcher next to theme toggle | ✅ Done (`docs/i18n.md`) | medium (days)       | UI strings already externalized; routing is the main work                                   |
 
 Suggested order: cover images → KaTeX → Mermaid → i18n.
+
+**Status:** all four are implemented in starglow-custom (see the README's
+"Added in starglow-custom"). The sections below are the original
+investigation, kept for reference; where the implementation differs, the
+"Decisions" section at the end says how.
 
 ## Project conventions to respect
 
@@ -103,9 +108,23 @@ Also: Pagefind should ignore the diagram source (`data-pagefind-ignore`), and th
 
 **Shortcut:** if only one non-English language is needed (no switcher), copy `en.ts` to `<lang>.ts`, translate it and set `site.lang`. That works today with no code changes.
 
-## Open decisions for the user
+## Decisions
 
-- Which languages (e.g. `en` + `ja`)? Which one is the default (unprefixed)?
-- Content layout for translations: per-locale folders or a `lang` frontmatter field?
-- Cover thumbnails in list rows, or only on detail pages?
-- Mermaid: client-side (recommended) or build-time SVG?
+- **Mermaid:** client-side (option B), behind `features.mermaid`. A remark
+  plugin turns the block into a custom node, so Shiki never sees it.
+- **Languages:** `site.locales`, default language unprefixed, others under
+  `/<locale>/`. Japanese strings ship with the theme.
+- **Content layout:** per-locale folders (`src/content/<collection>/<locale>/`,
+  same path as the original).
+- **Routing:** neither of the options in step 4. An integration
+  (`src/i18n/localeRoutes.ts`) injects every page file again under each
+  prefix, so the page files stay where upstream has them.
+- **Missing translations:** `features.i18n.fallback`, `"hide"` (default: a
+  noindex "not available" page) or `"show"` (the original text in the
+  language's UI). No redirects, no language detection. Details in
+  [i18n.md](i18n.md).
+
+Still open:
+
+- Cover thumbnails in list rows, or only on detail pages? (Detail pages only
+  for now.)

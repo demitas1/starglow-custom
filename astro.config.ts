@@ -38,6 +38,8 @@ import {
   remarkMathFlag,
 } from "./src/utils/math";
 import { mermaidPlugin, remarkMermaid } from "./src/utils/mermaid";
+import { rehypeLocaleLabels } from "./src/utils/rehypeLocaleLabels";
+import { localeRoutesIntegration } from "./src/i18n/localeRoutes";
 import { sitemapLastmod } from "./src/utils/sitemapLastmod";
 
 // Fails here, before anything else runs, on an unknown key or a wrong value.
@@ -46,19 +48,39 @@ const OBSIDIAN = config.features.obsidian;
 const MATH = config.features.math;
 const MERMAID = config.features.mermaid;
 
-// The site locale. Astro's i18n, <html lang> and the build-time UI strings
-// (heading-link and table labels) all follow `site.lang`, so it needs a
-// matching strings file in src/i18n/lang/.
+// The site locales. Astro's i18n, <html lang> and the build-time UI strings
+// (heading-link and table labels) all follow `site.lang` and `site.locales`,
+// so each needs a matching strings file in src/i18n/lang/.
 const LANG = config.site.lang;
-const LANG_FILE = new URL(`./src/i18n/lang/${LANG}.ts`, import.meta.url);
-if (!existsSync(LANG_FILE)) {
-  throw new Error(
-    `site.lang is "${LANG}", but src/i18n/lang/${LANG}.ts does not exist. Copy src/i18n/lang/en.ts to it and translate the strings, or set site.lang to an existing locale.`
-  );
+const LOCALES = [
+  LANG,
+  ...(config.site.locales ?? []).filter(locale => locale !== LANG),
+];
+const PREFIXED_LOCALES = LOCALES.slice(1);
+const localeStrings: Record<string, UIStrings> = {};
+for (const locale of LOCALES) {
+  const file = new URL(`./src/i18n/lang/${locale}.ts`, import.meta.url);
+  if (!existsSync(file)) {
+    throw new Error(
+      `site.lang or site.locales has "${locale}", but src/i18n/lang/${locale}.ts does not exist. Copy src/i18n/lang/en.ts to it and translate the strings, or remove the locale.`
+    );
+  }
+  localeStrings[locale] = (
+    (await import(/* @vite-ignore */ file.href)) as { default: UIStrings }
+  ).default;
 }
-const strings: UIStrings = (
-  (await import(/* @vite-ignore */ LANG_FILE.href)) as { default: UIStrings }
-).default;
+const strings = localeStrings[LANG]!;
+const markdownLabels = Object.fromEntries(
+  Object.entries(localeStrings).map(([locale, { a11y }]) => [
+    locale,
+    {
+      headingLink: a11y.headingLink,
+      scrollableTable: a11y.scrollableTable,
+      scrollableMath: a11y.scrollableMath,
+      scrollableDiagram: a11y.scrollableDiagram,
+    },
+  ])
+);
 const lastmod = sitemapLastmod(config.site.base);
 
 // Plain text of a hast node (hast-util-to-string is not a direct dependency).
@@ -76,11 +98,17 @@ export default defineConfig({
   integrations: [
     ...(OBSIDIAN ? [obsidianIntegration()] : []),
     mdx(),
+    localeRoutesIntegration(PREFIXED_LOCALES),
     lastmod.integration,
-    sitemap({ serialize: lastmod.serialize }),
+    sitemap({
+      serialize: lastmod.serialize,
+      // Each language's 404 page (site.locales); the root one is left out
+      // by the integration itself.
+      filter: page => !/\/404\/$/.test(page),
+    }),
   ],
   i18n: {
-    locales: [LANG],
+    locales: LOCALES,
     defaultLocale: LANG,
     routing: {
       prefixDefaultLocale: false,
@@ -134,6 +162,21 @@ export default defineConfig({
         rehypeBlockLabels,
         rehypeTodoMarkers,
         [rehypeTableWrapper, { label: strings.a11y.scrollableTable }],
+        // Translations get their own language's labels (site.locales).
+        ...((PREFIXED_LOCALES.length > 0
+          ? [
+              [
+                rehypeLocaleLabels,
+                {
+                  labels: markdownLabels,
+                  defaultLocale: LANG,
+                  contentDir: fileURLToPath(
+                    new URL("./src/content/", import.meta.url)
+                  ),
+                },
+              ],
+            ]
+          : []) satisfies RehypePlugins),
         // No-op: its key clears Astro's content cache when theme code changes.
         [
           contentCacheKeyPlugin,
