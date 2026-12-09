@@ -4,6 +4,8 @@ description: A minimal Astro theme for posts, notes and projects, with nine colo
 stack: [Astro, TypeScript, Tailwind CSS, Pagefind]
 status: active
 featured: true
+cover: ./_assets/starglow.webp
+coverAlt: The home page of the starglow demo in dark mode, with a pink pixel wordmark, a short intro and a list of posts and notes with their dates.
 githubUrl: https://github.com/glowing-space/starglow
 websiteUrl: https://glowing-space.github.io/starglow/
 relatedPosts:

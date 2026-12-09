@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { defineCollection, reference } from "astro:content";
+import { defineCollection, reference, type SchemaContext } from "astro:content";
 import { z } from "astro/zod";
 import { glob, type Loader } from "astro/loaders";
 import config from "@/config";
@@ -58,6 +58,19 @@ const tags = () =>
     ? z.preprocess(normaliseTags, tagList())
     : tagList()
   ).default([]);
+
+// Cover image of a note or project (`features.coverImage`). Every <img> needs
+// alt text, so a cover without `coverAlt` fails the build.
+const coverFields = (image: SchemaContext["image"]) => ({
+  cover: image().optional(),
+  coverAlt: z.string().trim().min(1).optional(),
+});
+const coverNeedsAlt = (data: { cover?: unknown; coverAlt?: string }) =>
+  data.cover === undefined || data.coverAlt !== undefined;
+const coverAltError = {
+  error: "coverAlt is required when cover is set",
+  path: ["coverAlt"],
+};
 
 // A date written without a time (`2026-01-01`) is a calendar day in the
 // entry's timezone. Only the file text tells it apart from midnight UTC, so
@@ -125,15 +138,17 @@ const notes = defineCollection({
       generateId: ({ entry }) => noteEntryId(entry),
     })
   ),
-  schema: frontmatter({
-    title: title(),
-    description: z.string().optional(),
-    tags: tags(),
-    updated: z.date().optional(),
-    canonicalUrl: z.httpUrl().optional(),
-    syndication: z.array(z.httpUrl()).default([]),
-    draft: z.boolean().optional(),
-  }),
+  schema: ({ image }) =>
+    frontmatter({
+      title: title(),
+      description: z.string().optional(),
+      tags: tags(),
+      updated: z.date().optional(),
+      canonicalUrl: z.httpUrl().optional(),
+      syndication: z.array(z.httpUrl()).default([]),
+      draft: z.boolean().optional(),
+      ...coverFields(image),
+    }).refine(coverNeedsAlt, coverAltError),
 });
 
 const projects = defineCollection({
@@ -142,18 +157,20 @@ const projects = defineCollection({
     base: `./${PROJECT_PATH}`,
     generateId: ({ entry }) => projectEntryId(entry),
   }),
-  schema: frontmatter({
-    title: title(),
-    description: z.string(),
-    stack: z.array(z.string()).default([]),
-    status: z.enum(["active", "maintained", "archived"]),
-    githubUrl: z.httpUrl().optional(),
-    docsUrl: z.httpUrl().optional(),
-    websiteUrl: z.httpUrl().optional(),
-    featured: z.boolean().default(false),
-    relatedPosts: z.array(reference("posts")).default([]),
-    draft: z.boolean().optional(),
-  }),
+  schema: ({ image }) =>
+    frontmatter({
+      title: title(),
+      description: z.string(),
+      stack: z.array(z.string()).default([]),
+      status: z.enum(["active", "maintained", "archived"]),
+      githubUrl: z.httpUrl().optional(),
+      docsUrl: z.httpUrl().optional(),
+      websiteUrl: z.httpUrl().optional(),
+      featured: z.boolean().default(false),
+      relatedPosts: z.array(reference("posts")).default([]),
+      draft: z.boolean().optional(),
+      ...coverFields(image),
+    }).refine(coverNeedsAlt, coverAltError),
 });
 
 const pages = defineCollection({

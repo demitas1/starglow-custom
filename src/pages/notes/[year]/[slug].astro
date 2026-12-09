@@ -5,6 +5,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Statusline from "@/components/Statusline.astro";
+import Cover from "@/components/Cover.astro";
 import Tag from "@/components/Tag.astro";
 import ArticleEnhancements from "@/components/ArticleEnhancements.astro";
 import CopyLink from "@/components/CopyLink.astro";
@@ -15,6 +16,7 @@ import PostToc from "@/pages/blog/[...slug]/_components/PostToc.astro";
 import { getNoteParts } from "@/utils/content/entryIds";
 import { formatNoteDate, getNoteDate, getNoteUrl } from "@/utils/content/notes";
 import { isVisible } from "@/utils/content/visibility";
+import { coverOgImage } from "@/utils/content/cover";
 import { readingTime } from "@/utils/readingTime";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
@@ -47,12 +49,15 @@ const description = note.data.description ?? excerpt(note.body);
 // og:image can never disagree.
 const canonical =
   note.data.canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
-const image = new URL(
-  generatedOg
-    ? `${getNoteUrl(note.id)}index.png`
-    : resolveDefaultOgImagePath(config),
-  Astro.site
-).href;
+const coverOg = await coverOgImage(note.data, Astro.site);
+const image =
+  coverOg?.url ??
+  new URL(
+    generatedOg
+      ? `${getNoteUrl(note.id)}index.png`
+      : resolveDefaultOgImagePath(config),
+    Astro.site
+  ).href;
 // A note dated only by its folder year has no date to state.
 const noteJsonLd = toJsonLd(
   article({
@@ -76,13 +81,15 @@ const noteJsonLd = toJsonLd(
   canonicalURL={canonical}
   ogImage={image}
   ogImageAlt={
-    generatedOg
+    coverOg?.alt ??
+    (generatedOg
       ? tplStr(t.og.imageAlt, {
           type: t.content.typeNote,
           title: note.data.title,
         })
-      : undefined
+      : undefined)
   }
+  ogImageSize={coverOg?.size}
 >
   <Fragment slot="head">
     <script type="application/ld+json" is:inline set:html={noteJsonLd} />
@@ -113,6 +120,10 @@ const noteJsonLd = toJsonLd(
       <p class="draft-note" data-pagefind-ignore>
         {t.post.draftNotice}
       </p>
+    )}
+
+    {note.data.cover && note.data.coverAlt && (
+      <Cover src={note.data.cover} alt={note.data.coverAlt} />
     )}
 
     <div class="post-body">

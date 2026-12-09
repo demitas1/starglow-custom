@@ -1,0 +1,39 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import config from "@/config";
+import { imageProps } from "@/utils/remarkImages";
+
+/**
+ * The cover image of a note or project page (`cover` / `coverAlt` in its
+ * frontmatter), sized like an image in the body. It is the first thing on the
+ * page, so it loads eagerly.
+ */
+type Props = { src: ImageMetadata; alt: string };
+
+const { src, alt } = Astro.props;
+---
+
+<div class="cover">
+  <Image
+    src={src}
+    alt={alt}
+    {...imageProps(src.width, undefined, config.images)}
+    loading="eager"
+    fetchpriority="high"
+  />
+</div>
+
+<style>
+  .cover {
+    margin: 0 0 var(--s6);
+  }
+
+  .cover img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+  }
+</style>

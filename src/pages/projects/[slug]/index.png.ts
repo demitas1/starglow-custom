@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getVisibleProjects } from "@/utils/content/projects";
 import { renderOgImage } from "@/utils/og/renderOg";
+import { usesCoverOgImage } from "@/utils/content/cover";
 import config from "@/config";
 import { useTranslations } from "@/i18n";
 
@@ -10,10 +11,13 @@ export async function getStaticPaths() {
   }
 
   const projects = await getVisibleProjects();
-  return projects.map(project => ({
-    params: { slug: project.id },
-    props: { project },
-  }));
+  // A project whose cover is its og:image needs no card.
+  return projects
+    .filter(project => !usesCoverOgImage(project.data))
+    .map(project => ({
+      params: { slug: project.id },
+      props: { project },
+    }));
 }
 
 export const GET: APIRoute = ({ props }) => {

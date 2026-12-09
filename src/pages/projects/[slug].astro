@@ -5,8 +5,10 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import RelatedContent from "@/components/RelatedContent.astro";
+import Cover from "@/components/Cover.astro";
 import BackButton from "@/pages/blog/[...slug]/_components/BackButton.astro";
 import { getProjectUrl, getVisibleProjects } from "@/utils/content/projects";
+import { coverOgImage } from "@/utils/content/cover";
 import { postToItem, type ContentItem } from "@/utils/content/items";
 import { postFilter } from "@/utils/postFilter";
 import { requireSite, softwareSourceCode, toJsonLd } from "@/utils/jsonLd";
@@ -44,8 +46,17 @@ type Props = {
 };
 
 const { project, related } = Astro.props;
-const { title, description, stack, status, githubUrl, docsUrl, websiteUrl } =
-  project.data;
+const {
+  title,
+  description,
+  stack,
+  status,
+  githubUrl,
+  docsUrl,
+  websiteUrl,
+  cover,
+  coverAlt,
+} = project.data;
 const t = useTranslations(useLocale(Astro));
 
 const links = [
@@ -58,12 +69,15 @@ const generatedOg = config.features.dynamicOgImage;
 // Computed once and passed to Layout too, so the JSON-LD, canonical and
 // og:image can never disagree.
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const image = new URL(
-  generatedOg
-    ? `${getProjectUrl(project.id)}index.png`
-    : resolveDefaultOgImagePath(config),
-  Astro.site
-).href;
+const coverOg = await coverOgImage(project.data, Astro.site);
+const image =
+  coverOg?.url ??
+  new URL(
+    generatedOg
+      ? `${getProjectUrl(project.id)}index.png`
+      : resolveDefaultOgImagePath(config),
+    Astro.site
+  ).href;
 const projectJsonLd = toJsonLd(
   softwareSourceCode({
     site: requireSite(Astro.site),
@@ -84,10 +98,12 @@ const projectJsonLd = toJsonLd(
   canonicalURL={canonical}
   ogImage={image}
   ogImageAlt={
-    generatedOg
+    coverOg?.alt ??
+    (generatedOg
       ? tplStr(t.og.imageAlt, { type: t.content.typeProject, title })
-      : undefined
+      : undefined)
   }
+  ogImageSize={coverOg?.size}
 >
   <Fragment slot="head">
     <script type="application/ld+json" is:inline set:html={projectJsonLd} />
@@ -117,6 +133,8 @@ const projectJsonLd = toJsonLd(
         {t.post.draftNotice}
       </p>
     )}
+
+    {cover && coverAlt && <Cover src={cover} alt={coverAlt} />}
 
     <p class="plain-text">{description}</p>
 

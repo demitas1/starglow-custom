@@ -369,6 +369,23 @@ const featuresSchema = z.strictObject({
    * src/utils/remarkObsidian.ts.
    */
   obsidian: z.boolean().default(false),
+  /**
+   * Cover images: `cover` (a path next to the file, e.g.
+   * `./_assets/cover.png`) and `coverAlt` in note and project frontmatter.
+   * A cover always shows at the top of its own page.
+   *
+   * Used by: src/components/Cover.astro, src/pages/notes/[year]/[slug].astro,
+   * src/pages/projects/[slug].astro and their index.png.ts routes.
+   */
+  coverImage: z
+    .strictObject({
+      /**
+       * Use the cover as the page's og:image in place of the generated
+       * card. Defaults to false.
+       */
+      ogImage: z.boolean().default(false),
+    })
+    .prefault({}),
 });
 
 const appearanceSchema = z

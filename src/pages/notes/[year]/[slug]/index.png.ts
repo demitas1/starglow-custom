@@ -4,6 +4,7 @@ import { getNoteParts } from "@/utils/content/entryIds";
 import { formatNoteDate, getNoteDate } from "@/utils/content/notes";
 import { isVisible } from "@/utils/content/visibility";
 import { renderOgImage } from "@/utils/og/renderOg";
+import { usesCoverOgImage } from "@/utils/content/cover";
 import config from "@/config";
 import { useTranslations } from "@/i18n";
 
@@ -12,7 +13,10 @@ export async function getStaticPaths() {
     return [];
   }
 
-  const notes = (await getCollection("notes")).filter(isVisible);
+  // A note whose cover is its og:image needs no card.
+  const notes = (await getCollection("notes")).filter(
+    note => isVisible(note) && !usesCoverOgImage(note.data)
+  );
   return notes.map(note => ({
     params: getNoteParts(note.id),
     props: { note },

@@ -49,7 +49,8 @@ function clean(target: string): string {
 
 /**
  * Relative asset targets in an entry: Markdown images (inline, `<>`-wrapped,
- * reference definitions), `src` attributes, MDX imports and `ogImage`.
+ * reference definitions), `src` attributes, MDX imports, `ogImage` and
+ * `cover`.
  */
 function relativeReferences(source: string): string[] {
   const targets: string[] = [];
@@ -66,9 +67,11 @@ function relativeReferences(source: string): string[] {
       if (target !== undefined && RELATIVE.test(target))
         targets.push(clean(target));
     }
-  const ogImage = stringField(frontmatterOf(source), "ogImage");
-  if (ogImage !== undefined && RELATIVE.test(ogImage))
-    targets.push(clean(ogImage));
+  const data = frontmatterOf(source);
+  for (const key of ["ogImage", "cover"]) {
+    const value = stringField(data, key);
+    if (value !== undefined && RELATIVE.test(value)) targets.push(clean(value));
+  }
   return targets;
 }
 
