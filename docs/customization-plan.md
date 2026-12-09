@@ -124,7 +124,4 @@ Also: Pagefind should ignore the diagram source (`data-pagefind-ignore`), and th
   language's UI). No redirects, no language detection. Details in
   [i18n.md](i18n.md).
 
-Still open:
-
-- Cover thumbnails in list rows, or only on detail pages? (Detail pages only
-  for now.)
+- **Cover images:** detail pages only; list rows stay text-only for now.
