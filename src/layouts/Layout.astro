@@ -1,5 +1,6 @@
 ---
-import { useLocale } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import MissingTranslation from "@/components/MissingTranslation.astro";
 import { Font, fontData } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
@@ -29,10 +30,36 @@ export type Props = {
   /** Asks search engines to leave the page out of their index (404 page). */
   noindex?: boolean;
   bodyClass?: string;
+  /**
+   * A page of one language that has no translation (`site.locales`):
+   * "missing" replaces the page with a short one that says so (noindex);
+   * "fallback" points the canonical at the original.
+   */
+  translation?: {
+    status: "translated" | "fallback" | "missing";
+    /** The original's title, URL and language. */
+    title: string;
+    url: string;
+    locale: string;
+  };
 };
 
 const { site } = config;
 const { cloudflareToken } = config.analytics;
+
+const { translation } = Astro.props;
+const missing = translation?.status === "missing" ? translation : undefined;
+const original =
+  translation && translation.status !== "translated"
+    ? new URL(translation.url, Astro.site).href
+    : undefined;
+// A "missing" page is the same small page whatever it stands for.
+const props = missing
+  ? {
+      title: `${useTranslations(useLocale(Astro)).i18n.missingTitle} | ${site.title}`,
+      noindex: true,
+    }
+  : Astro.props;
 
 const {
   title = site.title,
@@ -46,7 +73,7 @@ const {
   publishedTime,
   modifiedTime,
   bodyClass,
-} = Astro.props;
+} = { ...props, ...(original && !missing && { canonicalURL: original }) };
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
 const {
@@ -67,7 +94,7 @@ const paletteStyles = preview
     );
 const sourceBanner = site.sourceBanner ? `<!--\n${site.sourceBanner}\n-->` : "";
 const rssHref = getAssetPath("rss.xml");
-const sections = await getSections();
+const sections = await getSections(useLocale(Astro));
 const hasFeed = sections.posts || sections.notes;
 // A stored toggle choice, else appearance.defaultMode. theme.ts reads __theme.
 const THEME_BOOT = `(function () {
@@ -188,7 +215,7 @@ const PREVIEW_BOOT = `(function () {
     <!-- Filled at runtime by theme.ts -->
     <meta name="theme-color" content="" />
 
-    <slot name="head" />
+    {!missing && <slot name="head" />}
 
     {site.googleVerification && (
       <meta name="google-site-verification" content={site.googleVerification} />
@@ -208,7 +235,7 @@ const PREVIEW_BOOT = `(function () {
       bodyClass,
     ]}
   >
-    <slot />
+    {missing ? <MissingTranslation {...missing} /> : <slot />}
     {
       // After the page head in tree order, so it can anchor to it.
       (preview || ambient !== "none") && (

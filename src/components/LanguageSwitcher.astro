@@ -1,0 +1,105 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import IconWorld from "@/assets/icons/IconWorld.svg";
+import IconChevronDown from "@/assets/icons/IconChevronDown.svg";
+import { LOCALES } from "@/i18n/locales";
+import { useTranslations, useLocale } from "@/i18n";
+import { getAllItems } from "@/utils/content/items";
+import { slugifyStr } from "@/utils/slugify";
+import { stripBase, stripLocale } from "@/utils/withBase";
+
+/**
+ * A menu of this page in every language (`site.locales`): a globe, the
+ * current language's code and a chevron open the list. It is a <details>, so
+ * it works without JavaScript; the script only closes it on Escape or a click
+ * elsewhere. Links to the other languages: Every entry
+ * has a page in every language (src/utils/content/locale.ts), so the link
+ * keeps the path. Pages that depend on a language's content fall back to
+ * their section: a later page of a list goes to its first page, a tag no
+ * page of that language has goes to the tag index. No JavaScript.
+ */
+const locale = useLocale(Astro);
+const path = stripLocale(stripBase(Astro.url.pathname), locale)
+  .split("/")
+  .filter(Boolean);
+
+async function alternatePath(target: string): Promise<string> {
+  const [section, second, third] = path;
+  // /blog/2/, /notes/2/, /tags/<tag>/2/: the other language's count differs.
+  // (/blog/2026/<slug>/ is a post: three parts.)
+  if (
+    (section === "blog" || section === "notes") &&
+    path.length === 2 &&
+    /^\d+$/.test(second ?? "")
+  ) {
+    return section;
+  }
+  if (section === "tags" && second) {
+    const tags = new Set(
+      (await getAllItems(target)).flatMap(item => item.tags.map(slugifyStr))
+    );
+    if (!tags.has(decodeURIComponent(second))) return "tags";
+    if (third) return `tags/${second}`;
+  }
+  return path.join("/");
+}
+
+const t = useTranslations(locale);
+const links = await Promise.all(
+  LOCALES.map(async other => ({
+    locale: other,
+    code: other.toUpperCase(),
+    href: getRelativeLocaleUrl(other, await alternatePath(other)),
+    strings: useTranslations(other).i18n,
+    current: other === locale,
+  }))
+);
+---
+
+<details class="lang-menu">
+  <summary class="lang-menu-button" title={t.i18n.switchLanguage}>
+    <IconWorld aria-hidden="true" />
+    <span class="lang-menu-code">
+      <span class="sr-only">{t.i18n.switchLanguage}: </span>
+      {locale.toUpperCase()}
+    </span>
+    <IconChevronDown class="lang-menu-chevron" aria-hidden="true" />
+  </summary>
+  <ul class="lang-menu-list">
+    {links.map(link => (
+      <li>
+        <a
+          href={link.href}
+          hreflang={link.locale}
+          lang={link.locale}
+          aria-current={link.current ? "true" : undefined}
+        >
+          <span class="lang-menu-short" aria-hidden="true">
+            {link.code}
+          </span>
+          {link.strings.languageName}
+        </a>
+      </li>
+    ))}
+  </ul>
+</details>
+
+<script>
+  // Close the open menu on Escape or a click outside it.
+  document.addEventListener("click", event => {
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+      "details.lang-menu[open]"
+    )) {
+      if (!menu.contains(event.target as Node)) menu.open = false;
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+      "details.lang-menu[open]"
+    )) {
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    }
+  });
+</script>

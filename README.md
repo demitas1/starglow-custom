@@ -86,7 +86,7 @@ starglow is made by [Andrii Filiurskyi](https://github.com/filiurskyi), a
 [glowing.space](https://glowing.space) project.
 
 Originally inspired by [AstroPaper](https://github.com/satnaing/astro-paper).
-Thanks, Sat Naing. Fonts: Inter, JetBrains Mono and Pixelify Sans (SIL OFL). See [NOTICE](NOTICE).
+Thanks, Sat Naing. Fonts: Inter, JetBrains Mono and Pixelify Sans (SIL OFL), and Noto Sans JP (SIL OFL) for Japanese text in generated preview images. See [NOTICE](NOTICE).
 
 AI was used in research, writing, or editing.
 

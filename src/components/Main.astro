@@ -11,6 +11,8 @@ type Props = {
   hideTitle?: boolean;
   /** Inline style of the h1, e.g. a view-transition name. */
   titleStyle?: Record<string, string>;
+  /** Language of the title, when it is not the page's (`site.locales`). */
+  titleLang?: string;
   /** Listing pages record themselves as the target of the back link. */
   trackBack?: boolean;
   entry?: boolean;
@@ -21,6 +23,7 @@ const {
   pageDesc,
   hideTitle = false,
   titleStyle,
+  titleLang,
   trackBack = true,
   entry = false,
   class: className,
@@ -50,6 +53,7 @@ const hasMeta = Astro.slots.has("meta");
       <h1
         class:list={["page-title", { "sr-only": hideTitle, "p-name": entry }]}
         style={titleStyle}
+        lang={titleLang !== locale ? titleLang : undefined}
       >
         {pageTitle}
       </h1>

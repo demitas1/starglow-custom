@@ -12,11 +12,12 @@ type Props = {
 
 const { project, withDescription = false } = Astro.props;
 const { title, description, status, draft } = project.data;
-const t = useTranslations(useLocale(Astro));
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
 ---
 
 <IndexRow
-  href={getProjectUrl(project.id)}
+  href={getProjectUrl(project.id, locale)}
   title={title}
   draft={draft}
   end={t.project.status[status].toLowerCase()}

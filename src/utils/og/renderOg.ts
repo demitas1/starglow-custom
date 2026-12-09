@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import satori from "satori";
 import sharp from "sharp";
@@ -82,6 +82,41 @@ function loadOgFonts(): Promise<OgFonts> {
   return fontsPromise;
 }
 
+/**
+ * Japanese (and other CJK) titles, for `site.locales`: Noto Sans JP from the
+ * @fontsource/noto-sans-jp dev dependency, used at build time only. It ships
+ * in about 120 slices by Unicode range; each is its own family, and an image
+ * gets only the slices its text needs. Loaded the first time a text has a
+ * character the Inter files cannot draw.
+ */
+type CjkSlice = OgFont & { covers: (codePoint: number) => boolean };
+let cjkPromise: Promise<CjkSlice[]> | undefined;
+
+function loadCjkFonts(): Promise<CjkSlice[]> {
+  cjkPromise ??= (async () => {
+    const dir = join(
+      process.cwd(),
+      "node_modules/@fontsource/noto-sans-jp/files"
+    );
+    const files = (await readdir(dir))
+      .map(file => /^noto-sans-jp-(\d+)-(400|600)-normal\.woff$/.exec(file))
+      .filter(match => match !== null);
+    return Promise.all(
+      files.map(async ([file, slice, weight]): Promise<CjkSlice> => {
+        const data = await readFile(join(dir, file));
+        return {
+          name: `Noto Sans JP ${slice}`,
+          data,
+          weight: Number(weight) as 400 | 600,
+          style: "normal",
+          covers: codePointCoverage(data),
+        };
+      })
+    );
+  })();
+  return cjkPromise;
+}
+
 /** Plain-text stand-ins for symbols the vendored subsets do not draw. */
 const SYMBOL_FALLBACKS: Record<string, string> = {
   "\u2190": "<-",
@@ -123,7 +158,7 @@ export function fitToFonts(
     }
     const hex = codePoint.toString(16).toUpperCase().padStart(4, "0");
     throw new Error(
-      `[og] the ${field} "${text}" holds U+${hex} (${character}), which the vendored Inter Latin and Cyrillic fonts cannot draw. Remove it, or vendor a font that has it (src/assets/fonts, src/utils/og/renderOg.ts).`
+      `[og] the ${field} "${text}" holds U+${hex} (${character}), which neither the vendored Inter Latin and Cyrillic fonts nor Noto Sans JP can draw. Remove it, or vendor a font that has it (src/assets/fonts, src/utils/og/renderOg.ts).`
     );
   }
   return fitted;
@@ -293,15 +328,52 @@ function buildTree(
 
 /** Renders one 1200x630 Open Graph PNG from the shared template. */
 export async function renderOgImage(input: OgInput): Promise<Response> {
-  const { fonts, covers } = await loadOgFonts();
+  const base = await loadOgFonts();
+  // Characters Inter cannot draw, and that have no plain-text stand-in:
+  // Noto Sans JP slices may.
+  const others = new Set<number>();
+  buildTree(input, text => {
+    for (const character of text) {
+      const codePoint = character.codePointAt(0) ?? 0;
+      if (
+        !base.covers(codePoint) &&
+        !NO_GLYPH_NEEDED.test(character) &&
+        SYMBOL_FALLBACKS[character] === undefined
+      ) {
+        others.add(codePoint);
+      }
+    }
+    return text;
+  });
+  const slices =
+    others.size === 0
+      ? []
+      : (await loadCjkFonts()).filter(slice =>
+          [...others].some(codePoint => slice.covers(codePoint))
+        );
+  const covers = (codePoint: number) =>
+    base.covers(codePoint) || slices.some(slice => slice.covers(codePoint));
   const tree = buildTree(input, (text, field) =>
     fitToFonts(text, covers, field)
   );
+  const names = [...new Set(slices.map(slice => slice.name))];
+  if (names.length > 0) {
+    const style = tree.props.style!;
+    style.fontFamily = [style.fontFamily, ...names].join(", ");
+  }
   const svg = await satori(tree as Parameters<typeof satori>[0], {
     width: WIDTH,
     height: HEIGHT,
     embedFont: true,
-    fonts,
+    fonts: [
+      ...base.fonts,
+      ...slices.map(({ name, data, weight, style }) => ({
+        name,
+        data,
+        weight,
+        style,
+      })),
+    ],
   });
   const png = await sharp(Buffer.from(svg)).png().toBuffer();
   return new Response(new Uint8Array(png), {

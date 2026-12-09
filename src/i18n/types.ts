@@ -181,4 +181,23 @@ export interface UIStrings {
     /** Sentence above the list of suggested pages. */
     body: string;
   };
+  /** Several languages (`site.locales`). */
+  i18n: {
+    /** Name of the language menu in the header. */
+    switchLanguage: string;
+    /** This language's name in itself: "English", "日本語". */
+    languageName: string;
+    /** Title of the language switcher's link to this language. */
+    switchTo: string;
+    /** Title of a page with no version in this language. */
+    missingTitle: string;
+    /** `{{title}}` is the original's title. */
+    missingBody: string;
+    /** Link to the original; `{{language}}` is its language's name. */
+    readOriginal: string;
+    /** Link to this language's home page. */
+    goHome: string;
+    /** Above a page shown in another language; `{{language}}` names it. */
+    fallbackNotice: string;
+  };
 }

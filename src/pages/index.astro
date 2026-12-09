@@ -1,5 +1,5 @@
 ---
-import { getEntry, render } from "astro:content";
+import { render } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
@@ -14,6 +14,7 @@ import { todoMarkerText } from "@/utils/rehypeTodoMarkers";
 import { homeGraph, requireSite, toJsonLd } from "@/utils/jsonLd";
 import { getFooterLinks } from "@/utils/footer";
 import { useTranslations, useLocale } from "@/i18n";
+import { getLocalizedPage } from "@/utils/content/locale";
 import config from "@/config";
 
 const { posts: postsConfig } = config;
@@ -21,10 +22,13 @@ const { posts: postsConfig } = config;
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
 
-const intro = await getEntry("pages", "home");
-if (!intro) {
+// Every language has a home page: without a translation, the default
+// language's intro stands in.
+const home = await getLocalizedPage("home", locale, { fallback: "show" });
+if (!home || home.status === "missing") {
   throw new Error("[pages] src/content/pages/home.md is missing");
 }
+const intro = home.entry;
 const { Content, remarkPluginFrontmatter } = await render(intro);
 const specialties = (intro.data.specialties ?? []).map(label => ({
   label,
@@ -32,7 +36,7 @@ const specialties = (intro.data.specialties ?? []).map(label => ({
 }));
 
 // Posts and notes in one list, newest first.
-const writing = (await getAllItems()).slice(0, postsConfig.perIndex * 2);
+const writing = (await getAllItems(locale)).slice(0, postsConfig.perIndex * 2);
 const kinds = new Set(writing.map(item => item.type));
 const writingLinks = [
   {
@@ -47,7 +51,7 @@ const writingLinks = [
   },
 ].filter(link => kinds.has(link.type as "post" | "note"));
 const projects = sortProjects(
-  (await getVisibleProjects()).filter(project => project.data.featured)
+  (await getVisibleProjects(locale)).filter(project => project.data.featured)
 ).slice(0, postsConfig.perIndex);
 
 // The same rel="me" profiles the footer shows.
@@ -80,7 +84,10 @@ const homeJsonLd = toJsonLd(
   <Header hCard />
   <Main pageTitle={config.site.title} hideTitle>
     <Fragment slot="head">
-      <div class="page-lead">
+      <div
+        class="page-lead"
+        lang={home.entryLocale !== locale ? home.entryLocale : undefined}
+      >
         <Content />
       </div>
       {specialties.length > 0 && (

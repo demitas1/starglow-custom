@@ -12,7 +12,11 @@ import EmailReveal from "@/components/EmailReveal.astro";
 import { getContactPage } from "@/utils/content/sections";
 import { BARE_MAILTO, decodeEmail, spellEmail } from "@/utils/hiddenEmail";
 import { excerpt } from "@/utils/excerpt";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations, useLocale } from "@/i18n";
+import { routeLocale, splitLocale } from "@/i18n/locales";
+import TranslationNotice from "@/components/TranslationNotice.astro";
+import { localize, type TranslationStatus } from "@/utils/content/locale";
 import config from "@/config";
 
 // Every entry of src/content/pages/ but home and about (which have routes of
@@ -20,7 +24,7 @@ import config from "@/config";
 // /contact/ also lists the profile badges of `links`, and is built without
 // contact.md when there is at least one.
 // Astro hoists getStaticPaths, so its constants live inside it.
-export const getStaticPaths = (async () => {
+export const getStaticPaths = (async ({ routePattern }) => {
   const DEDICATED = new Set(["home", "about"]);
   // First path segments the theme already uses.
   const RESERVED = new Set([
@@ -38,40 +42,67 @@ export const getStaticPaths = (async () => {
     "tags",
   ]);
 
-  const entries = await getCollection("pages");
-  const paths = entries
+  const locale = routeLocale(routePattern);
+  const entries = (await getCollection("pages")).filter(entry => {
+    const id = splitLocale(entry.id).path;
     // contact.md and small-web.md are rendered on their own theme pages.
-    .filter(
-      entry =>
-        !DEDICATED.has(entry.id) &&
-        entry.id !== "contact" &&
-        entry.id !== "small-web"
-    )
-    .map(entry => {
-      const first = entry.id.split("/")[0] ?? "";
+    return !DEDICATED.has(id) && id !== "contact" && id !== "small-web";
+  });
+  const paths = localize(entries, locale).map(
+    ({ entry, status, entryLocale, baseId }) => {
+      const first = baseId.split("/")[0] ?? "";
       if (RESERVED.has(first) || DEDICATED.has(first)) {
         throw new Error(
           `[pages] src/content/pages/${entry.id} would replace the theme's /${first}/ route; rename it`
         );
       }
-      return { params: { page: entry.id }, props: { entry } as Props };
-    });
-  const contact = await getContactPage();
+      return {
+        params: { page: baseId },
+        props: { entry, status, entryLocale, baseId } as Props,
+      };
+    }
+  );
+  const contact = await getContactPage(locale);
   if (contact) {
-    paths.push({ params: { page: "contact" }, props: contact as Props });
+    const { page, profiles, email } = contact;
+    // Without contact.md in this language, the profiles still make a page.
+    const bare = page?.status === "missing" && (profiles.length > 0 || email);
+    paths.push({
+      params: { page: "contact" },
+      props: {
+        entry: bare ? undefined : page?.entry,
+        status: bare ? "translated" : (page?.status ?? "translated"),
+        entryLocale: bare ? locale : (page?.entryLocale ?? locale),
+        baseId: "contact",
+        profiles,
+        email,
+      } as Props,
+    });
   }
   return paths;
 }) satisfies GetStaticPaths;
 
 type Props = {
   entry?: CollectionEntry<"pages">;
+  status: TranslationStatus;
+  entryLocale: string;
+  /** The page's path, the same in every language. */
+  baseId: string;
   /** Profile badges, listed on /contact/ only. */
   profiles?: (typeof config.links)[number][];
   email?: (typeof config.links)[number];
 };
 
-const { entry, profiles = [], email } = Astro.props;
-const t = useTranslations(useLocale(Astro));
+const {
+  entry,
+  status,
+  entryLocale,
+  baseId,
+  profiles = [],
+  email,
+} = Astro.props;
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
 const data = entry?.data;
 const rendered = entry?.body?.trim() ? await render(entry) : undefined;
 const Content = rendered?.Content;
@@ -87,6 +118,12 @@ const rows = profiles.map(link => ({
 ---
 
 <Layout
+  translation={{
+    status,
+    title,
+    url: getRelativeLocaleUrl(entryLocale, baseId),
+    locale: entryLocale,
+  }}
   title={`${title} | ${config.site.title}`}
   description={data?.description ?? excerpt(entry?.body)}
   ogImage={data?.ogImage}
@@ -95,9 +132,17 @@ const rows = profiles.map(link => ({
   <ContentHead slot="head" data={rendered?.remarkPluginFrontmatter} />
   <Header />
 
-  <Main pageTitle={title} pageDesc={data?.description}>
+  <Main
+    pageTitle={title}
+    titleLang={entry ? entryLocale : undefined}
+    pageDesc={data?.description}
+  >
+    <TranslationNotice textLocale={entry ? entryLocale : undefined} />
     {Content && (
-      <article class="app-prose">
+      <article
+        class="app-prose"
+        lang={entryLocale !== locale ? entryLocale : undefined}
+      >
         <Content />
       </article>
     )}

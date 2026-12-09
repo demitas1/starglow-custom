@@ -38,7 +38,7 @@ export async function getFooterLinks(
   const credit = config.footer.credit ? STARGLOW_REPO : undefined;
   if (credit) fresh(credit);
 
-  const { posts, notes } = await getSections();
+  const { posts, notes } = await getSections(locale);
   const badges = config.links
     .filter(link => link.type !== "rss" || posts || notes)
     .filter(link => fresh(withBase(link.url)))
@@ -51,7 +51,7 @@ export async function getFooterLinks(
   const legal = textLinks(config.footer.legal);
 
   const pages: TextLink[] = [];
-  if (await getContactPage()) {
+  if (await getContactPage(locale)) {
     const href = getRelativeLocaleUrl(locale, "contact");
     if (fresh(href)) pages.push({ label: labels.contact, href });
   }

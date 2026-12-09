@@ -1,5 +1,5 @@
 ---
-import { getEntry, render } from "astro:content";
+import { render } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
@@ -9,21 +9,30 @@ import ContentHead from "@/components/ContentHead.astro";
 import { getContactPage } from "@/utils/content/sections";
 import { excerpt } from "@/utils/excerpt";
 import { useTranslations, useLocale } from "@/i18n";
+import TranslationNotice from "@/components/TranslationNotice.astro";
+import { getLocalizedPage } from "@/utils/content/locale";
 import config from "@/config";
 
 const locale = useLocale(Astro);
 const t = useTranslations(locale);
 
-const entry = await getEntry("pages", "about");
-if (!entry) {
+const about = await getLocalizedPage("about", locale);
+if (!about) {
   throw new Error("[pages] src/content/pages/about.md is missing");
 }
+const { entry, status, entryLocale } = about;
 const { data } = entry;
 const { Content, remarkPluginFrontmatter } = await render(entry);
-const hasContact = Boolean(await getContactPage());
+const hasContact = Boolean(await getContactPage(locale));
 ---
 
 <Layout
+  translation={{
+    status,
+    title: data.title,
+    url: getRelativeLocaleUrl(entryLocale, "about"),
+    locale: entryLocale,
+  }}
   title={`${data.title} | ${config.site.title}`}
   description={data.description ?? excerpt(entry.body)}
   ogImage={data.ogImage}
@@ -32,8 +41,16 @@ const hasContact = Boolean(await getContactPage());
   <ContentHead slot="head" data={remarkPluginFrontmatter} />
   <Header />
 
-  <Main pageTitle={data.title} pageDesc={data.description}>
-    <article class="app-prose">
+  <Main
+    pageTitle={data.title}
+    titleLang={entryLocale}
+    pageDesc={data.description}
+  >
+    <TranslationNotice textLocale={entryLocale} />
+    <article
+      class="app-prose"
+      lang={entryLocale !== locale ? entryLocale : undefined}
+    >
       <Content />
     </article>
     {hasContact && (

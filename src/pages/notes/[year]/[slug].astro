@@ -26,19 +26,33 @@ import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { excerpt } from "@/utils/excerpt";
 import config from "@/config";
 import { tplStr, useTranslations, useLocale } from "@/i18n";
+import { routeLocale } from "@/i18n/locales";
+import TranslationNotice from "@/components/TranslationNotice.astro";
+import { localize, type TranslationStatus } from "@/utils/content/locale";
 
-export async function getStaticPaths() {
+export async function getStaticPaths({
+  routePattern,
+}: {
+  routePattern: string;
+}) {
   const notes = (await getCollection("notes")).filter(isVisible);
-  return notes.map(note => ({
-    params: getNoteParts(note.id),
-    props: { note },
-  }));
+  return localize(notes, routeLocale(routePattern)).map(
+    ({ entry: note, status, entryLocale }) => ({
+      params: getNoteParts(note.id),
+      props: { note, status, entryLocale },
+    })
+  );
 }
 
-type Props = { note: CollectionEntry<"notes"> };
+type Props = {
+  note: CollectionEntry<"notes">;
+  status: TranslationStatus;
+  entryLocale: string;
+};
 
-const { note } = Astro.props;
-const t = useTranslations(useLocale(Astro));
+const { note, status, entryLocale } = Astro.props;
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
 
 const { Content, headings, remarkPluginFrontmatter } = await render(note);
 const { date, year } = getNoteDate(note);
@@ -55,7 +69,7 @@ const image =
   coverOg?.url ??
   new URL(
     generatedOg
-      ? `${getNoteUrl(note.id)}index.png`
+      ? `${getNoteUrl(note.id, locale)}index.png`
       : resolveDefaultOgImagePath(config),
     Astro.site
   ).href;
@@ -75,6 +89,12 @@ const noteJsonLd = toJsonLd(
 ---
 
 <Layout
+  translation={{
+    status,
+    title: note.data.title,
+    url: getNoteUrl(note.id),
+    locale: entryLocale,
+  }}
   title={`${note.data.title} | ${config.site.title}`}
   description={description}
   ogType="article"
@@ -101,6 +121,7 @@ const noteJsonLd = toJsonLd(
   <Main
     pageTitle={note.data.title}
     titleStyle={{ viewTransitionName: toTransitionName(`note:${note.id}`) }}
+    titleLang={entryLocale}
     trackBack={false}
     entry
     data-pagefind-body
@@ -124,13 +145,19 @@ const noteJsonLd = toJsonLd(
       </p>
     )}
 
+    <TranslationNotice textLocale={entryLocale} />
+
     {note.data.cover && note.data.coverAlt && (
       <Cover src={note.data.cover} alt={note.data.coverAlt} />
     )}
 
     <div class="post-body">
       <PostToc headings={config.features.toc ? headings : []} />
-      <article id="article" class="app-prose e-content">
+      <article
+        id="article"
+        class="app-prose e-content"
+        lang={entryLocale !== locale ? entryLocale : undefined}
+      >
         <Content />
       </article>
     </div>

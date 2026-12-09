@@ -11,10 +11,14 @@ import { getUniqueTags } from "@/utils/getUniqueTags";
 import { getAllItems } from "@/utils/content/items";
 import { slugifyAll } from "@/utils/slugify";
 import { useTranslations, useLocale } from "@/i18n";
+import { routeLocale } from "@/i18n/locales";
 import config from "@/config";
 
-export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
-  const items = await getAllItems();
+export async function getStaticPaths({
+  paginate,
+  routePattern,
+}: GetStaticPathsOptions) {
+  const items = await getAllItems(routeLocale(routePattern));
 
   return getUniqueTags(items).flatMap(({ tag, tagName }) =>
     paginate(

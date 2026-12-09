@@ -191,13 +191,22 @@ type Entry = {
   ogImage?: string;
 };
 
+// Languages served under a prefix (site.locales): their entries sit in a
+// folder of that name, and their routes start with it (`/ja/notes/...`).
+const PREFIXED_LOCALES = (config.site.locales ?? []).filter(
+  locale => locale !== config.site.lang
+);
+
 function sourceEntries(): Entry[] {
   const now = Date.now();
   return COLLECTIONS.flatMap(({ name, base, prefix }) =>
     walk(base).flatMap((file): Entry[] => {
-      const parts = relative(base, file).split(sep);
-      if (!/\.mdx?$/.test(file) || parts.some(part => part.startsWith("_")))
+      const all = relative(base, file).split(sep);
+      if (!/\.mdx?$/.test(file) || all.some(part => part.startsWith("_")))
         return [];
+      const localized = all.length > 1 && PREFIXED_LOCALES.includes(all[0]!);
+      const lang = localized ? `/${all[0]}` : "";
+      const parts = localized ? all.slice(1) : all;
       const source = read(file);
       const fm = frontmatterOf(source);
       const id = parts.join("/").replace(/\.mdx?$/, "");
@@ -205,7 +214,10 @@ function sourceEntries(): Entry[] {
       return [
         {
           collection: name,
-          route: name === "pages" && id === "home" ? "/" : `${prefix}${id}/`,
+          route:
+            name === "pages" && id === "home"
+              ? `${lang}/`
+              : `${lang}${prefix}${id}/`,
           draft: isDraft(source),
           future:
             name === "blog" &&

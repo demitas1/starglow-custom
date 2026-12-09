@@ -15,11 +15,21 @@
 import { cpSync, readdirSync, rmSync, rmdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import * as pagefind from "pagefind";
+import { config } from "./site-config.ts";
 
 const DIST = "dist";
 const OUTPUT = `${DIST}/pagefind`;
 const PUBLIC_COPY = "public/pagefind";
-const GLOB = "{blog/*/*,notes/*/*,projects/*}/index.html";
+// Each prefixed language (site.locales) has the same routes under its prefix.
+// Pages that say a translation is missing have no data-pagefind-body, so
+// Pagefind leaves them out.
+const PREFIXES = (config.site.locales ?? [])
+  .filter(locale => locale !== config.site.lang)
+  .map(locale => `${locale}/`);
+const SECTIONS = ["blog/*/*", "notes/*/*", "projects/*"];
+const GLOB = `{${["", ...PREFIXES]
+  .flatMap(prefix => SECTIONS.map(section => prefix + section))
+  .join(",")}}/index.html`;
 
 function abort(step: string, errors: string[]): never {
   console.error(`build-search-index: ${step} failed`);

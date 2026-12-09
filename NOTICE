@@ -19,3 +19,12 @@ Bundled third-party assets keep their own licences:
   Inter 4.1 with the cv05 and cv08 alternates as default glyphs.
 - Tabler Icons: MIT (src/assets/icons/LICENSE-tabler-icons.txt)
 - Icon provenance: src/assets/icons/PROVENANCE.md
+
+starglow-custom features use these packages, each under its own licence:
+- Noto Sans JP (@fontsource/noto-sans-jp, a dev dependency): SIL Open Font
+  License 1.1. Used only at build time, to draw Japanese text in the
+  generated Open Graph images (site.locales); the font files are not
+  shipped with the site.
+- KaTeX (features.math): MIT. Its stylesheet and fonts ship with pages
+  that have math.
+- Mermaid (features.mermaid): MIT. It ships with pages that have diagrams.

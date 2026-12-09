@@ -15,7 +15,9 @@ import {
 } from "@/utils/smallWeb";
 import { getAssetPath } from "@/utils/withBase";
 import { tplStr, useTranslations, useLocale } from "@/i18n";
-import { getEntry, render } from "astro:content";
+import { render } from "astro:content";
+import { getLocalizedPage } from "@/utils/content/locale";
+import TranslationNotice from "@/components/TranslationNotice.astro";
 import config from "@/config";
 
 export const getStaticPaths = (() =>
@@ -23,9 +25,13 @@ export const getStaticPaths = (() =>
     ? [{ params: { smallWeb: SMALL_WEB_PATH } }]
     : []) satisfies GetStaticPaths;
 
-const t = useTranslations(useLocale(Astro));
-// Optional intro from src/content/pages/small-web.md(x), above the sections.
-const intro = await getEntry("pages", SMALL_WEB_PATH);
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
+// Optional intro from src/content/pages/small-web.md(x), above the sections:
+// this language's, or the original standing in (site.locales).
+const localized = await getLocalizedPage(SMALL_WEB_PATH, locale);
+const intro = localized?.status === "missing" ? undefined : localized?.entry;
+const introLocale = intro ? localized?.entryLocale : undefined;
 const rendered = intro ? await render(intro) : undefined;
 const Intro = rendered?.Content;
 const title = intro?.data.title ?? t.smallWeb.title;
@@ -64,9 +70,13 @@ const label = {
   <ContentHead slot="head" data={rendered?.remarkPluginFrontmatter} />
   <Header />
 
-  <Main pageTitle={title}>
+  <Main pageTitle={title} titleLang={introLocale}>
+    <TranslationNotice textLocale={introLocale} />
     {Intro && (
-      <article class="app-prose">
+      <article
+        class="app-prose"
+        lang={introLocale !== locale ? introLocale : undefined}
+      >
         <Intro />
       </article>
     )}

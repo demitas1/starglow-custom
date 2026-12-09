@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import config from "@/config";
+import { splitLocale } from "@/i18n/locales";
 import { resolveTimezone } from "@/utils/resolveTimezone";
 import { getNoteParts } from "./entryIds";
 import { getGitLastModified } from "./gitDates";
@@ -11,10 +12,13 @@ import { getGitLastModified } from "./gitDates";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-/** The only place a note URL is built: `/notes/YYYY/<slug>/`. */
+/**
+ * The only place a note URL is built: `/notes/YYYY/<slug>/`. The locale
+ * defaults to the note's own (`/ja/notes/...` for a translation).
+ */
 export function getNoteUrl(
   id: string,
-  locale: string | undefined = config.site.lang
+  locale: string = splitLocale(id).locale
 ): string {
   const { year, slug } = getNoteParts(id);
   return getRelativeLocaleUrl(locale, `notes/${year}/${slug}`);

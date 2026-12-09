@@ -28,7 +28,7 @@ const t = useTranslations(locale);
 // The helper behind the nav entries, so this is true exactly when the search
 // index holds pages. An empty index makes the Pagefind client throw, so
 // nothing is mounted until something is published.
-const sections = await getSections();
+const sections = await getSections(locale);
 const searchable = sections.posts || sections.notes || sections.projects;
 
 // `search.noscript` and `search.noResults` list only sections with content.

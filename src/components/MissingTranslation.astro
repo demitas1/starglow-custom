@@ -1,0 +1,54 @@
+---
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { tplStr, useTranslations, useLocale } from "@/i18n";
+
+/**
+ * The body of a page with no version in this language (`site.locales`,
+ * `features.i18n.fallback: "hide"`): links to the original and to this
+ * language's home. Layout renders it in place of the page.
+ */
+type Props = {
+  /** The original's title, in its own language. */
+  title: string;
+  /** The original's URL. */
+  url: string;
+  /** The original's language. */
+  locale: string;
+};
+
+const { title, url, locale: originalLocale } = Astro.props;
+const locale = useLocale(Astro);
+const t = useTranslations(locale);
+// The title keeps its own language inside the sentence.
+const [before, after = ""] = t.i18n.missingBody.split("{{title}}");
+const languageName =
+  new Intl.DisplayNames([locale], { type: "language" }).of(originalLocale) ??
+  originalLocale;
+---
+
+<Header />
+
+<Main pageTitle={t.i18n.missingTitle}>
+  <div class="app-prose missing-translation">
+    <p>
+      {before}
+      <span lang={originalLocale}>{title}</span>
+      {after}
+    </p>
+    <ul>
+      <li>
+        <a href={url} hreflang={originalLocale}>
+          {tplStr(t.i18n.readOriginal, { language: languageName })}
+        </a>
+      </li>
+      <li>
+        <a href={getRelativeLocaleUrl(locale, "")}>{t.i18n.goHome}</a>
+      </li>
+    </ul>
+  </div>
+</Main>
+
+<Footer />
