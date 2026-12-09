@@ -26,8 +26,15 @@ Each addition keeps the starglow look until you use it.
   block is drawn in the browser in the palette's colours and redrawn when the
   theme changes. Only pages with a diagram load Mermaid; without JavaScript
   the diagram source shows instead.
-
-Planned: several languages with a language switcher.
+- **Several languages** with `site.locales`: the default language at `/`,
+  the others under a prefix (`/ja/`), and a language menu in the header.
+  Translations sit in a `<locale>/` folder under the same path. Each
+  language gets its own lists, tags, search, RSS feed and 404 page, with
+  `hreflang` links in pages and the sitemap. An entry without a translation
+  gets a "not available" page, or with `features.i18n.fallback: "show"` the
+  original text in that language's UI. Static HTML only: no redirects and no
+  language detection. Japanese UI strings included; see
+  [docs/i18n.md](docs/i18n.md).
 
 ## starglow features
 
